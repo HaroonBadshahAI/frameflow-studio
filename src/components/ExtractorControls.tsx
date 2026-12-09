@@ -91,15 +91,17 @@ export function ExtractorControls({
     <form
       id="source-panel"
       onSubmit={handleSubmit}
-      className="scroll-mt-20 rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6"
+      className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
     >
       <div className="mb-5">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance">
-          Extract technical scenes from tutorials
-        </h1>
-        <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
-          Capture crisp software interfaces, code editors, terminals, and settings
-          panels at original resolution.
+        <p className="font-mono text-[11px] font-semibold text-blue-600">
+          01 · Input &amp; Capture Settings
+        </p>
+        <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950 text-balance">
+          Extract &amp; animate tutorial scenes
+        </h2>
+        <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+          Capture crisp interfaces, code editors, and dashboards at original resolution.
         </p>
       </div>
 
@@ -115,13 +117,13 @@ export function ExtractorControls({
           aria-selected={sourceType === 'youtube'}
           onClick={() => onSourceTypeChange('youtube')}
           disabled={isProcessing}
-          className={`min-h-[44px] flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+          className={`min-h-[42px] flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
             sourceType === 'youtube'
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-slate-950 text-white'
+              : 'text-slate-600 hover:text-slate-950'
           }`}
         >
-          <Link2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           YouTube URL
         </button>
 
@@ -131,23 +133,23 @@ export function ExtractorControls({
           aria-selected={sourceType === 'upload'}
           onClick={() => onSourceTypeChange('upload')}
           disabled={isProcessing}
-          className={`min-h-[44px] flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+          className={`min-h-[42px] flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
             sourceType === 'upload'
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-slate-950 text-white'
+              : 'text-slate-600 hover:text-slate-950'
           }`}
         >
-          <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <Upload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           Upload Video
         </button>
       </div>
 
       {/* Source input area */}
       {sourceType === 'youtube' ? (
-        <div className="mb-6">
+        <div className="mb-5">
           <label
             htmlFor="youtube-url-input"
-            className="block text-sm font-semibold text-slate-800 mb-2"
+            className="block text-xs font-semibold text-slate-800 mb-1.5"
           >
             YouTube video link
           </label>
@@ -164,31 +166,30 @@ export function ExtractorControls({
               onChange={(e) => onYoutubeUrlChange(e.target.value)}
               disabled={isProcessing}
               placeholder="https://youtu.be/... or youtube.com/watch?v=..."
-              className="w-full min-h-[48px] rounded-xl border border-slate-300 bg-white pl-4 pr-11 py-3 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-50 disabled:text-slate-500"
+              className="w-full min-h-[46px] rounded-xl border border-slate-300 bg-white pl-3.5 pr-10 py-2.5 text-base sm:text-sm text-slate-950 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-50 disabled:text-slate-500"
             />
             {youtubeUrl.length > 0 && !isProcessing && (
               <button
                 type="button"
                 aria-label="Clear YouTube URL"
                 onClick={() => onYoutubeUrlChange('')}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </div>
-          <p className="mt-2 text-xs text-slate-500">
-            Audio is ignored automatically. If YouTube blocks a link, switch to Video
-            Upload.
+          <p className="mt-2 text-xs text-slate-500 leading-relaxed">
+            Audio is ignored during extraction. If YouTube blocks streaming, switch to Video Upload.
           </p>
         </div>
       ) : (
-        <div className="mb-6">
-          <span className="block text-sm font-semibold text-slate-800 mb-2">
-            Video file fallback (MP4, MOV, WebM, MKV)
+        <div className="mb-5">
+          <span className="block text-xs font-semibold text-slate-800 mb-1.5">
+            Local recording (MP4, MOV, WebM, MKV)
           </span>
           {tabCapture?.isRecording ? (
-            <div className="rounded-xl border border-red-200 bg-red-50/60 p-4 space-y-3">
+            <div className="rounded-xl border border-red-200 bg-red-50/70 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="h-2.5 w-2.5 rounded-full bg-red-600 animate-pulse shrink-0" />
@@ -210,10 +211,10 @@ export function ExtractorControls({
                 <button
                   type="button"
                   onClick={tabCapture.stopCapture}
-                  className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-slate-950 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                 >
                   <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                  Finish & Extract Scenes
+                  Finish &amp; Extract Scenes
                 </button>
                 <button
                   type="button"
@@ -225,13 +226,13 @@ export function ExtractorControls({
               </div>
             </div>
           ) : selectedFile ? (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-blue-400">
                   <Film className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-900">
+                  <p className="truncate text-sm font-semibold text-slate-950">
                     {selectedFile.name}
                   </p>
                   <p className="text-xs text-slate-500 font-mono tabular-nums">
@@ -247,7 +248,7 @@ export function ExtractorControls({
                     onFileSelect(null);
                     if (fileInputRef.current) fileInputRef.current.value = '';
                   }}
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="flex min-h-[42px] min-w-[42px] items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -259,10 +260,10 @@ export function ExtractorControls({
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
-                className={`relative w-full min-h-[104px] flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed px-4 py-5 text-center transition-colors focus-within:ring-2 focus-within:ring-blue-600 ${
+                className={`relative w-full min-h-[112px] flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed px-4 py-5 text-center transition-colors studio-grid-bg focus-within:ring-2 focus-within:ring-blue-600 ${
                   isDragging
-                    ? 'border-blue-600 bg-blue-50/60'
-                    : 'border-slate-300 bg-slate-50/70 hover:border-blue-500 hover:bg-blue-50/30'
+                    ? 'border-blue-600 bg-blue-50/70'
+                    : 'border-slate-300 bg-slate-50/80 hover:border-blue-500 hover:bg-blue-50/40'
                 }`}
               >
                 <input
@@ -276,12 +277,14 @@ export function ExtractorControls({
                   aria-label="Choose video from device or Files"
                   className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                 />
-                <Upload className="h-5 w-5 text-slate-500 pointer-events-none" aria-hidden="true" />
-                <span className="text-sm font-semibold text-slate-800 pointer-events-none">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-700 pointer-events-none">
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <span className="text-sm font-semibold text-slate-900 pointer-events-none">
                   Choose video from device or Files
                 </span>
                 <span className="text-xs text-slate-500 pointer-events-none">
-                  Up to 500 MB · Analyzed directly on server and auto-cleaned
+                  Up to 500 MB · Analyzed locally and auto-cleaned
                 </span>
               </div>
 
@@ -290,7 +293,7 @@ export function ExtractorControls({
                   type="button"
                   disabled={isProcessing}
                   onClick={() => void tabCapture.startCapture()}
-                  className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                 >
                   <MonitorPlay className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
                   Record Screen, Window, or Tab
@@ -315,12 +318,12 @@ export function ExtractorControls({
           <div>
             <label
               htmlFor="target-scene-count"
-              className="block text-sm font-semibold text-slate-800"
+              className="block text-sm font-semibold text-slate-900"
             >
               Target scene count
             </label>
             <p className="text-xs text-slate-500">
-              Minimum 20 distinct scenes recommended when available
+              Minimum 20 distinct scenes recommended
             </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -329,7 +332,7 @@ export function ExtractorControls({
               aria-label="Decrease target scene count"
               onClick={() => adjustTargetCount(-5)}
               disabled={isProcessing || options.targetSceneCount <= 5}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               <Minus className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -349,14 +352,14 @@ export function ExtractorControls({
                   });
                 }
               }}
-              className="h-11 w-14 rounded-xl border border-slate-200 bg-slate-50 text-center font-mono text-sm font-semibold tabular-nums text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="h-10 w-14 rounded-xl border border-slate-200 bg-slate-50 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
             />
             <button
               type="button"
               aria-label="Increase target scene count"
               onClick={() => adjustTargetCount(5)}
               disabled={isProcessing || options.targetSceneCount >= 80}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -364,17 +367,16 @@ export function ExtractorControls({
         </div>
 
         {/* Skip human presenters toggle */}
-        <div className="flex items-center justify-between gap-4 py-1">
+        <div className="flex items-center justify-between gap-4 py-0.5">
           <div className="min-w-0">
             <span
               id="skip-presenters-label"
-              className="block text-sm font-semibold text-slate-800"
+              className="block text-sm font-semibold text-slate-900"
             >
               Skip human presenters
             </span>
             <p className="text-xs text-slate-500">
-              Skips full-screen talking heads; keeps screen recordings with small
-              overlays
+              Skips talking heads; retains screens with corner overlays
             </p>
           </div>
           <button
@@ -389,29 +391,29 @@ export function ExtractorControls({
                 skipPresenters: !options.skipPresenters,
               })
             }
-            className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-50 ${
+            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-50 ${
               options.skipPresenters ? 'bg-blue-600' : 'bg-slate-300'
             }`}
           >
             <span
-              className={`inline-block h-6 w-6 rounded-full bg-white shadow-xs transition-transform ${
-                options.skipPresenters ? 'translate-x-6' : 'translate-x-0'
+              className={`inline-block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+                options.skipPresenters ? 'translate-x-5' : 'translate-x-0'
               }`}
             />
           </button>
         </div>
 
         {/* Remove duplicate scenes toggle */}
-        <div className="flex items-center justify-between gap-4 py-1">
+        <div className="flex items-center justify-between gap-4 py-0.5">
           <div className="min-w-0">
             <span
               id="remove-duplicates-label"
-              className="block text-sm font-semibold text-slate-800"
+              className="block text-sm font-semibold text-slate-900"
             >
               Remove duplicate scenes
             </span>
             <p className="text-xs text-slate-500">
-              Suppresses nearly identical frames while keeping subtle UI updates
+              Suppresses repeated frames while keeping subtle UI edits
             </p>
           </div>
           <button
@@ -426,30 +428,29 @@ export function ExtractorControls({
                 removeDuplicates: !options.removeDuplicates,
               })
             }
-            className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-50 ${
+            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-50 ${
               options.removeDuplicates ? 'bg-blue-600' : 'bg-slate-300'
             }`}
           >
             <span
-              className={`inline-block h-6 w-6 rounded-full bg-white shadow-xs transition-transform ${
-                options.removeDuplicates ? 'translate-x-6' : 'translate-x-0'
+              className={`inline-block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+                options.removeDuplicates ? 'translate-x-5' : 'translate-x-0'
               }`}
             />
           </button>
         </div>
 
         {/* Create motion graphics video toggle */}
-        <div className="flex items-center justify-between gap-4 py-1 border-t border-slate-100 pt-3">
+        <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-3.5">
           <div className="min-w-0">
             <span
               id="motion-video-label"
-              className="block text-sm font-semibold text-slate-800"
+              className="block text-sm font-semibold text-slate-900"
             >
               Generate motion graphics video
             </span>
             <p className="text-xs text-slate-500">
-              Animates screenshots with camera focus, animated captions, and
-              transitions
+              Animates screenshots with camera focus and transitions
             </p>
           </div>
           <button
@@ -464,29 +465,29 @@ export function ExtractorControls({
                 autoGenerateMotionVideo: !options.autoGenerateMotionVideo,
               })
             }
-            className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-50 ${
+            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-50 ${
               options.autoGenerateMotionVideo ? 'bg-blue-600' : 'bg-slate-300'
             }`}
           >
             <span
-              className={`inline-block h-6 w-6 rounded-full bg-white shadow-xs transition-transform ${
-                options.autoGenerateMotionVideo ? 'translate-x-6' : 'translate-x-0'
+              className={`inline-block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+                options.autoGenerateMotionVideo ? 'translate-x-5' : 'translate-x-0'
               }`}
             />
           </button>
         </div>
 
         {options.autoGenerateMotionVideo && (
-          <div className="flex items-center justify-between gap-4 py-1">
+          <div className="flex items-center justify-between gap-4 py-0.5">
             <div className="min-w-0">
               <span
                 id="voice-over-label"
-                className="block text-sm font-semibold text-slate-800"
+                className="block text-sm font-semibold text-slate-900"
               >
                 Synchronized AI voice-over
               </span>
               <p className="text-xs text-slate-500">
-                Free local neural voice narration synced to each step
+                Free local Piper neural voice synced per step
               </p>
             </div>
             <button
@@ -501,13 +502,13 @@ export function ExtractorControls({
                   includeVoiceOver: !options.includeVoiceOver,
                 })
               }
-              className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-50 ${
+              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-50 ${
                 options.includeVoiceOver ? 'bg-blue-600' : 'bg-slate-300'
               }`}
             >
               <span
-                className={`inline-block h-6 w-6 rounded-full bg-white shadow-xs transition-transform ${
-                  options.includeVoiceOver ? 'translate-x-6' : 'translate-x-0'
+                className={`inline-block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+                  options.includeVoiceOver ? 'translate-x-5' : 'translate-x-0'
                 }`}
               />
             </button>
@@ -519,7 +520,7 @@ export function ExtractorControls({
       <button
         type="submit"
         disabled={!canSubmit}
-        className="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 active:scale-[0.99] transition-all disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+        className="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 active:scale-[0.99] transition-all disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
       >
         <ScanLine className="h-4 w-4 shrink-0" aria-hidden="true" />
         {isProcessing

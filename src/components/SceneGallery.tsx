@@ -70,7 +70,6 @@ export function SceneGallery({
     [scenes, keywordQuery, minTimeSec, maxTimeSec]
   );
 
-  // Preserve custom drag-and-drop scene order when exporting ZIP or PDF
   const orderParam = useMemo(
     () => encodeURIComponent(scenes.map((s) => s.filename).join(',')),
     [scenes]
@@ -136,10 +135,13 @@ export function SceneGallery({
   return (
     <section id="scene-gallery" className="scroll-mt-20 space-y-5">
       {/* Summary & Batch Export Toolbar */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 space-y-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-slate-900 truncate">
+            <p className="font-mono text-[11px] font-semibold text-blue-600">
+              Extracted Scene Sequence
+            </p>
+            <h2 className="mt-0.5 text-lg font-bold text-slate-950 truncate">
               {metadata?.title || 'Extracted Technical Scenes'}
             </h2>
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 font-mono tabular-nums">
@@ -167,7 +169,7 @@ export function SceneGallery({
             <a
               href={zipHref}
               download
-              className="inline-flex min-h-[44px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               <FileArchive className="h-4 w-4 shrink-0" aria-hidden="true" />
               Download ZIP
@@ -175,7 +177,7 @@ export function SceneGallery({
             <a
               href={pdfHref}
               download
-              className="inline-flex min-h-[44px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
               Export PDF
@@ -183,7 +185,7 @@ export function SceneGallery({
           </div>
         </div>
 
-        {/* Search by Detected Title Keyword & Timestamp Range Filter Bar */}
+        {/* Filter Bar */}
         <div className="border-t border-slate-100 pt-4 space-y-3">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_140px_140px]">
             <div className="relative">
@@ -200,7 +202,7 @@ export function SceneGallery({
                 value={keywordQuery}
                 onChange={(e) => setKeywordQuery(e.target.value)}
                 placeholder="Filter by title keyword (e.g. API, Terminal, Settings)…"
-                className="w-full min-h-[42px] rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-9 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                className="w-full min-h-[42px] rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-9 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
               />
               {keywordQuery.length > 0 && (
                 <button
@@ -230,7 +232,7 @@ export function SceneGallery({
                 onChange={(e) => setMinTimeInput(e.target.value)}
                 placeholder="From 00:00"
                 aria-invalid={minInputInvalid}
-                className={`w-full min-h-[42px] rounded-xl border pl-8 pr-2.5 py-2 font-mono text-xs tabular-nums text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 ${
+                className={`w-full min-h-[42px] rounded-xl border pl-8 pr-2.5 py-2 font-mono text-xs tabular-nums text-slate-950 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 ${
                   minInputInvalid
                     ? 'border-red-400 bg-red-50/40 focus:border-red-500 focus:ring-red-500/20'
                     : 'border-slate-200 bg-slate-50/70 focus:border-blue-600 focus:ring-blue-600/20'
@@ -258,7 +260,7 @@ export function SceneGallery({
                     : 'To 05:00'
                 }
                 aria-invalid={maxInputInvalid}
-                className={`w-full min-h-[42px] rounded-xl border pl-8 pr-2.5 py-2 font-mono text-xs tabular-nums text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 ${
+                className={`w-full min-h-[42px] rounded-xl border pl-8 pr-2.5 py-2 font-mono text-xs tabular-nums text-slate-950 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 ${
                   maxInputInvalid
                     ? 'border-red-400 bg-red-50/40 focus:border-red-500 focus:ring-red-500/20'
                     : 'border-slate-200 bg-slate-50/70 focus:border-blue-600 focus:ring-blue-600/20'
@@ -271,7 +273,7 @@ export function SceneGallery({
             <span>
               Drag cards or use arrows to reorder scenes for ZIP, PDF, and Motion Studio.
             </span>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-3">
               {isFiltered && (
                 <button
                   type="button"
@@ -285,7 +287,7 @@ export function SceneGallery({
               <button
                 type="button"
                 onClick={restoreChronologicalOrder}
-                className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap"
+                className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-950 whitespace-nowrap"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Sort by Time
@@ -294,7 +296,7 @@ export function SceneGallery({
                 <button
                   type="button"
                   onClick={() => onSyncOrderToMotion(scenes)}
-                  className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-blue-600 whitespace-nowrap"
+                  className="inline-flex items-center gap-1 font-semibold text-slate-900 hover:text-blue-600 whitespace-nowrap"
                 >
                   Sync Order to Motion Timeline
                 </button>
@@ -306,8 +308,8 @@ export function SceneGallery({
 
       {/* Empty Filter State */}
       {visibleScenes.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-8 text-center">
-          <p className="text-sm font-semibold text-slate-900">
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+          <p className="text-sm font-semibold text-slate-950">
             No scenes match the current filters
           </p>
           <p className="mt-1 text-xs text-slate-500">
@@ -316,17 +318,13 @@ export function SceneGallery({
           <button
             type="button"
             onClick={clearFilters}
-            className="mt-4 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+            className="mt-4 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
           >
             Reset Filters
           </button>
         </div>
       ) : (
-        /* Reorderable Scene Grid */
-        <div
-          data-testid="scene-grid"
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-        >
+        <div data-testid="scene-grid" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {visibleScenes.map((scene, visibleIdx) => {
             const masterIdx = scenes.findIndex((s) => s.id === scene.id);
             const isDraggingThis = draggedSceneId === scene.id;
@@ -343,15 +341,14 @@ export function SceneGallery({
                 onDragOver={(e) => handleDragOver(e, scene.id)}
                 onDrop={(e) => handleDrop(e, scene.id)}
                 onDragEnd={handleDragEnd}
-                className={`flex flex-col overflow-hidden rounded-2xl border bg-white transition-all ${
+                className={`flex flex-col overflow-hidden rounded-2xl border bg-white transition-all shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
                   isDraggingThis
                     ? 'opacity-50 border-blue-400 scale-[0.98]'
                     : isDropTarget
                       ? 'border-blue-600 ring-2 ring-blue-600/25'
-                      : 'border-slate-200/90'
+                      : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
-                {/* Original aspect-ratio preserved thumbnail button */}
                 <button
                   type="button"
                   onClick={() => onPreviewScene(scene.id)}
@@ -365,22 +362,22 @@ export function SceneGallery({
                     loading="lazy"
                     className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.015]"
                   />
-                  <span className="pointer-events-none absolute right-2.5 bottom-2.5 flex h-9 w-9 items-center justify-center rounded-lg bg-slate-950/75 text-white opacity-90 sm:opacity-0 transition-opacity group-hover:opacity-100">
+                  <span className="pointer-events-none absolute right-2.5 bottom-2.5 flex h-9 w-9 items-center justify-center rounded-lg bg-slate-950/80 text-white opacity-90 sm:opacity-0 transition-opacity group-hover:opacity-100">
                     <Maximize2 className="h-4 w-4" aria-hidden="true" />
                   </span>
                 </button>
 
-                <div className="flex items-center justify-between gap-2 px-4 py-3">
-                  <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center justify-between gap-2 px-4 py-3.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <span
                       title="Drag card to reorder"
-                      className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-600 shrink-0"
+                      className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-700 shrink-0"
                     >
                       <GripVertical className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 text-xs text-slate-600 font-mono tabular-nums whitespace-nowrap">
-                        <span className="font-semibold text-slate-900">
+                      <div className="flex items-center gap-2 text-xs text-slate-500 font-mono tabular-nums whitespace-nowrap">
+                        <span className="font-semibold text-slate-950">
                           #{String(masterIdx + 1).padStart(2, '0')}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -390,7 +387,7 @@ export function SceneGallery({
                       </div>
                       <p
                         title={displayTitle}
-                        className="mt-0.5 truncate text-xs font-medium text-slate-800"
+                        className="mt-0.5 truncate text-xs font-semibold text-slate-900"
                       >
                         {displayTitle}
                       </p>
@@ -408,7 +405,7 @@ export function SceneGallery({
                       disabled={masterIdx <= 0}
                       onClick={() => shiftScene(scene.id, -1)}
                       aria-label={`Move scene ${masterIdx + 1} earlier`}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-30"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-30"
                     >
                       <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -417,7 +414,7 @@ export function SceneGallery({
                       disabled={masterIdx >= scenes.length - 1}
                       onClick={() => shiftScene(scene.id, 1)}
                       aria-label={`Move scene ${masterIdx + 1} later`}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-30"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-30"
                     >
                       <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -425,9 +422,9 @@ export function SceneGallery({
                       href={`${scene.url}?download=1`}
                       download={scene.filename}
                       aria-label={`Download scene ${masterIdx + 1}`}
-                      className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                      className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-slate-200 text-slate-800 hover:bg-slate-50 hover:text-slate-950 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                     >
-                      <Download className="h-4 w-4" aria-hidden="true" />
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   </div>
                 </div>

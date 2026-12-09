@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FileArchive, FileText, Layers, Monitor, ShieldCheck } from 'lucide-react';
+import { MotionConfig } from 'motion/react';
+import {
+  FileArchive,
+  FileText,
+  Layers,
+  Monitor,
+  Scissors,
+  ShieldCheck,
+} from 'lucide-react';
 import { ErrorNotice } from './components/ErrorNotice';
 import { ExtractorControls } from './components/ExtractorControls';
+import { LandingShowcase } from './components/LandingShowcase';
 import { LightboxModal } from './components/LightboxModal';
 import { MotionStudio } from './components/MotionStudio';
 import { ProgressPanel } from './components/ProgressPanel';
@@ -235,7 +244,7 @@ export default function App() {
     file: File,
     signal: AbortSignal
   ): Promise<{ jobId?: string; error?: ExtractionErrorInfo }> => {
-    const CHUNK_SIZE = 4 * 1024 * 1024; // 4 MB chunks stay well under Cloud Run 32 MB limit
+    const CHUNK_SIZE = 4 * 1024 * 1024;
 
     if (file.size <= CHUNK_SIZE) {
       const formData = new FormData();
@@ -437,8 +446,6 @@ export default function App() {
     void startExtraction();
   };
 
-
-
   const handleCancel = () => {
     uploadAbortRef.current?.abort();
     uploadAbortRef.current = null;
@@ -556,191 +563,325 @@ export default function App() {
     void tabCapture.startCapture();
   };
 
+  const handleSelectModeAndScroll = (mode: ExtractionSourceType) => {
+    setSourceType(mode);
+    tabCapture.clearCaptureError();
+    document.getElementById('studio-workspace')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  };
+
   const hasSession = Boolean(isProcessing || progressEvent || errorInfo || scenes.length > 0);
   const showMobileExportBar = !isProcessing && scenes.length > 0 && jobId !== null;
 
   return (
-    <div className="min-h-dvh flex flex-col bg-slate-50 text-slate-900">
-      <TopBar hasSession={hasSession} onReset={handleReset} />
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-dvh flex flex-col bg-slate-50 text-slate-950">
+        <TopBar hasSession={hasSession} onReset={handleReset} />
 
-      <main
-        className={`mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 ${
-          showMobileExportBar ? 'pb-24 md:pb-8' : ''
-        }`}
-      >
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start">
-          {/* Left column: Input & Extraction Settings */}
-          <div className="lg:sticky lg:top-20">
-            <ExtractorControls
-              sourceType={sourceType}
-              onSourceTypeChange={(next) => {
-                setSourceType(next);
-                tabCapture.clearCaptureError();
-              }}
-              youtubeUrl={youtubeUrl}
-              onYoutubeUrlChange={setYoutubeUrl}
-              selectedFile={selectedFile}
-              onFileSelect={setSelectedFile}
-              options={options}
-              onOptionsChange={setOptions}
-              isProcessing={isProcessing}
-              onExtract={handleExtract}
-              tabCapture={tabCapture}
-            />
-          </div>
+        {/* Scroll-Animated Product Landing Showcase (visible when no active job/results) */}
+        {!hasSession && (
+          <LandingShowcase onSelectModeAndScroll={handleSelectModeAndScroll} />
+        )}
 
-          {/* Right column: Progress, Error, Empty Guide, or Extracted Gallery */}
-          <div className="min-w-0 space-y-6">
-            {isProcessing && progressEvent && (
-              <ProgressPanel event={progressEvent} onCancel={handleCancel} />
-            )}
-
-            {!isProcessing && errorInfo && (
-              <ErrorNotice
-                error={errorInfo}
-                onSwitchToUpload={handleSwitchToUpload}
-                canRecordTab={tabCapture.isSupported}
-                onStartTabCapture={handleStartTabCapture}
-                captureError={tabCapture.captureError}
-              />
-            )}
-
-            {!isProcessing && scenes.length > 0 && jobId && (
-              <>
-                <MotionStudio
-                  videoTitle={metadata?.title}
-                  scenes={scenes}
-                  motionVideo={motionVideo}
-                  isProcessing={isProcessing}
-                  defaultIncludeVoiceOver={options.includeVoiceOver}
-                  onGenerateMotion={(params) => void handleGenerateMotion(params)}
-                />
-                <SceneGallery
-                  jobId={jobId}
-                  metadata={metadata}
-                  scenes={scenes}
-                  onPreviewScene={(sceneId) => {
-                    const idx = scenes.findIndex((s) => s.id === sceneId);
-                    if (idx >= 0) setLightboxIndex(idx);
-                  }}
-                  onReorderScenes={setScenes}
-                  onSyncOrderToMotion={
-                    motionVideo && motionVideo.scenes.length > 0
-                      ? handleSyncOrderToMotion
-                      : undefined
-                  }
-                />
-                <VideoClipper
-                  jobId={jobId}
-                  metadata={metadata}
-                  scenes={scenes}
-                  motionVideo={motionVideo}
-                  canClipOriginalVideo={canClipOriginalVideo}
-                  clips={clips}
-                  onClipsUpdated={setClips}
-                />
-              </>
-            )}
-
-            {!isProcessing && !errorInfo && scenes.length === 0 && (
-              <section
-                aria-label="How Scene Extractor works"
-                className="rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8"
-              >
-                <h2 className="text-lg font-bold text-slate-900">
-                  Built for software tutorials and technical walkthroughs
-                </h2>
-                <p className="mt-1.5 text-sm text-slate-600 max-w-2xl leading-relaxed">
-                  Paste a YouTube tutorial URL or upload a local recording. Scene
-                  Extractor scans the visual timeline at low resolution first,
-                  then captures only crisp, original-resolution technical frames.
+        {/* Interactive Production Studio Workspace */}
+        <main
+          id="studio-workspace"
+          className={`scroll-mt-16 mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8 ${
+            showMobileExportBar ? 'pb-24 md:pb-10' : ''
+          }`}
+        >
+          {!hasSession && (
+            <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="font-mono text-xs font-semibold text-blue-600">
+                  Interactive Production Studio
                 </p>
+                <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
+                  Start a new extraction or motion workflow
+                </h2>
+              </div>
+              <p className="text-xs text-slate-500 font-mono tabular-nums">
+                Max file size 500 MB · Automatic post-session cleanup
+              </p>
+            </div>
+          )}
 
-                <div className="mt-6 divide-y divide-slate-100 border-t border-slate-100">
-                  <div className="flex items-start gap-4 py-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-                      <Monitor className="h-5 w-5" aria-hidden="true" />
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start">
+            {/* Left column: Input & Extraction Settings */}
+            <div className={hasSession ? 'lg:sticky lg:top-20' : ''}>
+              <ExtractorControls
+                sourceType={sourceType}
+                onSourceTypeChange={(next) => {
+                  setSourceType(next);
+                  tabCapture.clearCaptureError();
+                }}
+                youtubeUrl={youtubeUrl}
+                onYoutubeUrlChange={setYoutubeUrl}
+                selectedFile={selectedFile}
+                onFileSelect={setSelectedFile}
+                options={options}
+                onOptionsChange={setOptions}
+                isProcessing={isProcessing}
+                onExtract={handleExtract}
+                tabCapture={tabCapture}
+              />
+            </div>
+
+            {/* Right column: Progress, Error, Blueprint Readiness, or Extracted Studio Panels */}
+            <div className="min-w-0 space-y-6">
+              {isProcessing && progressEvent && (
+                <ProgressPanel event={progressEvent} onCancel={handleCancel} />
+              )}
+
+              {!isProcessing && errorInfo && (
+                <ErrorNotice
+                  error={errorInfo}
+                  onSwitchToUpload={handleSwitchToUpload}
+                  canRecordTab={tabCapture.isSupported}
+                  onStartTabCapture={handleStartTabCapture}
+                  captureError={tabCapture.captureError}
+                />
+              )}
+
+              {!isProcessing && scenes.length > 0 && jobId && (
+                <>
+                  {/* Session Workspace Summary & Quick Jump Strip */}
+                  <div className="rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600 font-mono tabular-nums">
+                      <span className="font-semibold text-slate-950">
+                        {scenes.length} scenes
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        {motionVideo?.status === 'ready'
+                          ? 'Motion MP4 ready'
+                          : 'Remotion preview ready'}
+                      </span>
+                      {clips.length > 0 && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{clips.length} clips cut</span>
+                        </>
+                      )}
                     </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-slate-900">
-                        01. Keeps interfaces, skips talking heads
-                      </h3>
-                      <p className="mt-1 text-sm text-slate-600">
-                        Detects code editors, terminals, dashboards, and settings
-                        panels while preserving screen recordings with small corner
-                        presenter overlays.
-                      </p>
+
+                    <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-700">
+                      <a
+                        href="#motion-video"
+                        className="hover:text-blue-600 transition-colors whitespace-nowrap"
+                      >
+                        Motion Studio
+                      </a>
+                      <a
+                        href="#scene-gallery"
+                        className="hover:text-blue-600 transition-colors whitespace-nowrap"
+                      >
+                        Scene Gallery
+                      </a>
+                      <a
+                        href="#video-clipper"
+                        className="hover:text-blue-600 transition-colors whitespace-nowrap"
+                      >
+                        Video Clipper
+                      </a>
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-4 py-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-                      <Layers className="h-5 w-5" aria-hidden="true" />
-                    </div>
+                  <MotionStudio
+                    videoTitle={metadata?.title}
+                    scenes={scenes}
+                    motionVideo={motionVideo}
+                    isProcessing={isProcessing}
+                    defaultIncludeVoiceOver={options.includeVoiceOver}
+                    onGenerateMotion={(params) => void handleGenerateMotion(params)}
+                  />
+                  <SceneGallery
+                    jobId={jobId}
+                    metadata={metadata}
+                    scenes={scenes}
+                    onPreviewScene={(sceneId) => {
+                      const idx = scenes.findIndex((s) => s.id === sceneId);
+                      if (idx >= 0) setLightboxIndex(idx);
+                    }}
+                    onReorderScenes={setScenes}
+                    onSyncOrderToMotion={
+                      motionVideo && motionVideo.scenes.length > 0
+                        ? handleSyncOrderToMotion
+                        : undefined
+                    }
+                  />
+                  <VideoClipper
+                    jobId={jobId}
+                    metadata={metadata}
+                    scenes={scenes}
+                    motionVideo={motionVideo}
+                    canClipOriginalVideo={canClipOriginalVideo}
+                    clips={clips}
+                    onClipsUpdated={setClips}
+                  />
+                </>
+              )}
+
+              {!isProcessing && !errorInfo && scenes.length === 0 && (
+                <section
+                  aria-label="Configured pipeline blueprint"
+                  className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+                >
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-5">
                     <div>
-                      <h3 className="text-sm font-semibold text-slate-900">
-                        02. Catches subtle UI updates & drops duplicates
-                      </h3>
-                      <p className="mt-1 text-sm text-slate-600">
-                        Grid-based regional analysis identifies modal popups and
-                        terminal output inside static layouts while rejecting
-                        blurry transitions and black screens.
+                      <p className="font-mono text-[11px] font-semibold text-blue-600">
+                        Pipeline Configuration Preview
                       </p>
+                      <h3 className="mt-1 text-lg font-bold text-slate-950">
+                        Built for software tutorials and product walkthroughs
+                      </h3>
                     </div>
+                    <span className="font-mono text-xs text-slate-500 tabular-nums shrink-0">
+                      Target: {options.targetSceneCount} scenes
+                    </span>
                   </div>
 
-                  <div className="flex items-start gap-4 py-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-                      <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                  <div className="divide-y divide-slate-100">
+                    <div className="flex items-start gap-4 py-4">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-white">
+                        <Monitor className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h4 className="text-sm font-bold text-slate-950">
+                            01. Interface &amp; Presenter Filtering
+                          </h4>
+                          <span className="font-mono text-xs text-slate-500">
+                            {options.skipPresenters ? 'Presenters skipped' : 'Keep all frames'}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-sm text-slate-600 leading-relaxed">
+                          Retains crisp code editors, dashboards, settings panels, and recordings with small corner overlays while omitting full-screen talking heads.
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-slate-900">
-                        03. Full-resolution PNG, ZIP, and PDF export
-                      </h3>
-                      <p className="mt-1 text-sm text-slate-600">
-                        Frames are extracted directly from the source video at
-                        original resolution and aspect ratio, with automatic
-                        cleanup of temporary video files.
-                      </p>
+
+                    <div className="flex items-start gap-4 py-4">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-800">
+                        <Layers className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h4 className="text-sm font-bold text-slate-950">
+                            02. Regional Diff, Blur Guard &amp; OCR Titles
+                          </h4>
+                          <span className="font-mono text-xs text-slate-500">
+                            {options.removeDuplicates ? 'Deduplication active' : 'Raw transitions'}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-sm text-slate-600 leading-relaxed">
+                          Captures subtle UI state changes and assigns keyword-searchable titles so you can filter, reorder, and export ZIP or PDF packages cleanly.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-4 py-4">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-800">
+                        <Scissors className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h4 className="text-sm font-bold text-slate-950">
+                            03. Remotion Motion Studio &amp; MP4 Clipper
+                          </h4>
+                          <span className="font-mono text-xs text-slate-500">
+                            {options.autoGenerateMotionVideo
+                              ? options.includeVoiceOver
+                                ? 'Auto MP4 + Piper TTS'
+                                : 'Auto visual MP4'
+                              : 'Manual render'}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-sm text-slate-600 leading-relaxed">
+                          Preview camera animations and four caption styles live, adjust playback speed or transitions, and split long videos into short MP4 clips.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-start gap-4 pt-4">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-800">
+                        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-950">
+                          04. Native Resolution &amp; Automatic Cleanup
+                        </h4>
+                        <p className="mt-1 text-sm text-slate-600 leading-relaxed">
+                          Every PNG frame and video clip preserves original aspect ratio and visual sharpness, with temporary workspace files automatically removed.
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </section>
-            )}
+                </section>
+              )}
+            </div>
           </div>
-        </div>
-      </main>
+        </main>
 
-      {/* Mobile thumb-zone export bar (visible only on mobile when scenes exist) */}
-      {showMobileExportBar && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md px-4 py-2 pb-safe md:hidden">
-          <div className="mx-auto grid max-w-md grid-cols-2 gap-2.5">
-            <a
-              href={`/api/jobs/${jobId}/download/zip?order=${encodeURIComponent(scenes.map((s) => s.filename).join(','))}`}
-              download
-              className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 active:scale-[0.98]"
-            >
-              <FileArchive className="h-4 w-4" aria-hidden="true" />
-              ZIP ({scenes.length})
-            </a>
-            <a
-              href={`/api/jobs/${jobId}/download/pdf?order=${encodeURIComponent(scenes.map((s) => s.filename).join(','))}`}
-              download
-              className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 text-sm font-semibold text-white active:scale-[0.98]"
-            >
-              <FileText className="h-4 w-4" aria-hidden="true" />
-              Export PDF
-            </a>
+        {/* Quiet Editorial Footer */}
+        <footer className="border-t border-slate-200 bg-white">
+          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-bold text-slate-950">Scene Extractor</span>
+              <span aria-hidden="true">·</span>
+              <span>Local FFmpeg, Tesseract OCR, Remotion, and Piper neural voice synthesis</span>
+            </div>
+            <div className="flex items-center gap-5 font-medium text-slate-600">
+              <a href="#studio-workspace" className="hover:text-slate-950">
+                Studio
+              </a>
+              {!hasSession && (
+                <>
+                  <a href="#workflow-showcase" className="hover:text-slate-950">
+                    Workflow
+                  </a>
+                  <a href="#capabilities" className="hover:text-slate-950">
+                    Capabilities
+                  </a>
+                </>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        </footer>
 
-      <LightboxModal
-        scenes={scenes}
-        activeIndex={lightboxIndex}
-        onClose={() => setLightboxIndex(null)}
-        onNavigate={(next) => setLightboxIndex(next)}
-      />
-    </div>
+        {/* Mobile thumb-zone export bar (visible only on mobile when scenes exist) */}
+        {showMobileExportBar && (
+          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md px-4 py-2 pb-safe md:hidden">
+            <div className="mx-auto grid max-w-md grid-cols-2 gap-2.5">
+              <a
+                href={`/api/jobs/${jobId}/download/zip?order=${encodeURIComponent(scenes.map((s) => s.filename).join(','))}`}
+                download
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 active:scale-[0.98]"
+              >
+                <FileArchive className="h-4 w-4" aria-hidden="true" />
+                ZIP ({scenes.length})
+              </a>
+              <a
+                href={`/api/jobs/${jobId}/download/pdf?order=${encodeURIComponent(scenes.map((s) => s.filename).join(','))}`}
+                download
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-slate-950 px-3 text-sm font-semibold text-white active:scale-[0.98]"
+              >
+                <FileText className="h-4 w-4" aria-hidden="true" />
+                Export PDF
+              </a>
+            </div>
+          </div>
+        )}
+
+        <LightboxModal
+          scenes={scenes}
+          activeIndex={lightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+          onNavigate={(next) => setLightboxIndex(next)}
+        />
+      </div>
+    </MotionConfig>
   );
 }
