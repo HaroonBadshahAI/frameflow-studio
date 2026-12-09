@@ -1,0 +1,6 @@
+{
+  "name": "Scene Extractor",
+  "description": "Extract high-resolution technical screenshots from tutorial videos automatically, filtering out talking-head segments, blur, and duplicate frames.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
