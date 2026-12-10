@@ -1,5 +1,47 @@
-import type { ExtractedScene, VideoClipRange } from '../types/extraction';
+import type {
+  ExtractedScene,
+  MotionScenePlan,
+  VideoClipItem,
+  VideoClipRange,
+} from '../types/extraction';
 import { formatTimestamp } from './youtube';
+
+export function removeSceneByFilename(
+  scenes: ExtractedScene[],
+  filename: string
+): { removed: ExtractedScene | null; scenes: ExtractedScene[] } {
+  const target = scenes.find((s) => s.filename === filename) ?? null;
+  if (!target) {
+    return { removed: null, scenes };
+  }
+  const next = scenes
+    .filter((s) => s.filename !== filename)
+    .map((s, idx) => ({ ...s, index: idx + 1 }));
+  return { removed: target, scenes: next };
+}
+
+export function removeMotionScenesBySceneId(
+  motionScenes: MotionScenePlan[],
+  sceneId: string
+): MotionScenePlan[] {
+  return motionScenes
+    .filter((item) => item.sceneId !== sceneId)
+    .map((item, idx) => ({ ...item, sceneIndex: idx + 1 }));
+}
+
+export function removeClipByFilename(
+  clips: VideoClipItem[],
+  filename: string
+): { removed: VideoClipItem | null; clips: VideoClipItem[] } {
+  const target = clips.find((c) => c.filename === filename) ?? null;
+  if (!target) {
+    return { removed: null, clips };
+  }
+  return {
+    removed: target,
+    clips: clips.filter((c) => c.filename !== filename),
+  };
+}
 
 export function reorderArray<T>(items: T[], fromIndex: number, toIndex: number): T[] {
   if (

@@ -58,6 +58,8 @@ export function VideoClipper({
   const [customEnd, setCustomEnd] = useState('00:05');
   const [formError, setFormError] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [deletingClipFilename, setDeletingClipFilename] = useState<string | null>(null);
+  const [clipDeleteError, setClipDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     if (sourceMode === 'original' && !canUseOriginal && canUseMotion) {
@@ -85,14 +87,14 @@ export function VideoClipper({
     }
   }, [activeDurationSec, canUseOriginal, draftRanges.length, scenes]);
 
-  if (!canUseOriginal && !canUseMotion) {
-    return null;
-  }
-
   const intervalOptions = useMemo(() => {
     const base = activeDurationSec <= 45 ? [5, 10, 15, 30] : [10, 15, 30, 60];
     return base.filter((sec) => sec < Math.max(6, activeDurationSec));
   }, [activeDurationSec]);
+
+  if (!canUseOriginal && !canUseMotion) {
+    return null;
+  }
 
   const handleApplySceneSplit = () => {
     setFormError(null);
@@ -171,6 +173,7 @@ export function VideoClipper({
       if (!res.ok || !data.clips) {
         setFormError(data.error ?? 'Failed to cut video clips.');
       } else {
+        setClipDeleteError(null);
         onClipsUpdated(data.clips);
       }
     } catch (err) {
@@ -179,6 +182,34 @@ export function VideoClipper({
       );
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleDeleteGeneratedClip = async (clip: VideoClipItem) => {
+    if (deletingClipFilename) return;
+    setClipDeleteError(null);
+    setDeletingClipFilename(clip.filename);
+
+    try {
+      const res = await fetch(
+        `/api/jobs/${jobId}/clips/${encodeURIComponent(clip.filename)}`,
+        { method: 'DELETE' }
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        clips?: VideoClipItem[];
+        error?: string;
+      };
+      if (!res.ok || !data.clips) {
+        setClipDeleteError(data.error ?? 'Failed to delete video clip.');
+      } else {
+        onClipsUpdated(data.clips);
+      }
+    } catch (err) {
+      setClipDeleteError(
+        err instanceof Error ? err.message : 'Network error while deleting clip.'
+      );
+    } finally {
+      setDeletingClipFilename(null);
     }
   };
 
@@ -413,6 +444,12 @@ export function VideoClipper({
             </a>
           </div>
 
+          {clipDeleteError && (
+            <p className="text-xs font-medium text-red-700" role="alert">
+              {clipDeleteError}
+            </p>
+          )}
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {clips.map((clip) => (
               <article
@@ -430,7 +467,7 @@ export function VideoClipper({
                     className="h-full w-full bg-slate-950"
                   />
                 </div>
-                <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="flex items-center justify-between gap-2.5 px-4 py-3">
                   <div className="min-w-0">
                     <p
                       title={clip.title}
@@ -449,15 +486,31 @@ export function VideoClipper({
                       <span>{formatBytes(clip.fileSizeBytes)}</span>
                     </div>
                   </div>
-                  <a
-                    href={clip.downloadUrl}
-                    download={clip.filename}
-                    aria-label={`Download ${clip.title}`}
-                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
-                  >
-                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    MP4
-                  </a>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <a
+                      href={clip.downloadUrl}
+                      download={clip.filename}
+                      aria-label={`Download ${clip.title}`}
+                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      MP4
+                    </a>
+                    <button
+                      type="button"
+                      disabled={deletingClipFilename === clip.filename}
+                      onClick={() => void handleDeleteGeneratedClip(clip)}
+                      aria-label={`Delete ${clip.title}`}
+                      title="Remove clip from downloads"
+                      className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 transition-colors"
+                    >
+                      {deletingClipFilename === clip.filename ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
                 </div>
               </article>
             ))}

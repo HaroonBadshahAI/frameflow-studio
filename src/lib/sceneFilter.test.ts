@@ -1,11 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { ExtractedScene } from '../types/extraction';
+import type {
+  ExtractedScene,
+  MotionScenePlan,
+  VideoClipItem,
+} from '../types/extraction';
 import {
   buildFixedClipRanges,
   buildSceneClipRanges,
   filterExtractedScenes,
   parseTimestampInputSec,
+  removeClipByFilename,
+  removeMotionScenesBySceneId,
+  removeSceneByFilename,
   reorderArray,
 } from './sceneFilter';
 
@@ -111,4 +118,113 @@ test('buildFixedClipRanges and buildSceneClipRanges divide long videos cleanly',
   assert.equal(byScene[1].endSec, 12);
   assert.equal(byScene[2].startSec, 12);
   assert.equal(byScene[2].endSec, 16);
+});
+
+test('removeSceneByFilename and removeMotionScenesBySceneId remove target and renumber cleanly', () => {
+  const s1 = makeScene(1, 1000, '00:01', 'Intro');
+  const s2 = makeScene(2, 4000, '00:04', 'Settings');
+  const s3 = makeScene(3, 9000, '00:09', 'Deploy');
+
+  const res = removeSceneByFilename([s1, s2, s3], s2.filename);
+  assert.equal(res.removed?.id, 'job-2');
+  assert.deepEqual(
+    res.scenes.map((s) => [s.id, s.index]),
+    [
+      ['job-1', 1],
+      ['job-3', 2],
+    ]
+  );
+
+  const notFound = removeSceneByFilename(res.scenes, 'scene_999_0.png');
+  assert.equal(notFound.removed, null);
+  assert.equal(notFound.scenes.length, 2);
+
+  const motionPlans: MotionScenePlan[] = [
+    {
+      sceneId: 'job-1',
+      sceneIndex: 1,
+      filename: s1.filename,
+      timestampFormatted: '00:01',
+      stepTitle: 'Intro',
+      caption: 'Intro',
+      narrationText: 'Intro',
+      role: 'overview',
+      cameraMotion: 'zoom_focus',
+      transition: 'smoothleft',
+      durationSec: 3.5,
+      focusX: 0.5,
+      focusY: 0.5,
+      focusW: 0.4,
+      focusH: 0.4,
+      detectedKeywords: ['intro'],
+    },
+    {
+      sceneId: 'job-2',
+      sceneIndex: 2,
+      filename: s2.filename,
+      timestampFormatted: '00:04',
+      stepTitle: 'Settings',
+      caption: 'Settings',
+      narrationText: 'Settings',
+      role: 'settings_panel',
+      cameraMotion: 'pan_sweep',
+      transition: 'fadeblack',
+      durationSec: 4,
+      focusX: 0.5,
+      focusY: 0.5,
+      focusW: 0.4,
+      focusH: 0.4,
+      detectedKeywords: ['settings'],
+    },
+  ];
+  const updatedPlans = removeMotionScenesBySceneId(motionPlans, 'job-1');
+  assert.equal(updatedPlans.length, 1);
+  assert.equal(updatedPlans[0].sceneId, 'job-2');
+  assert.equal(updatedPlans[0].sceneIndex, 1);
+});
+
+test('removeClipByFilename removes unwanted generated clip', () => {
+  const clips: VideoClipItem[] = [
+    {
+      id: 'c1',
+      index: 1,
+      title: 'Clip 1',
+      filename: 'clip_001_0_5000.mp4',
+      url: '/api/jobs/j/clips/clip_001_0_5000.mp4',
+      downloadUrl: '/api/jobs/j/clips/clip_001_0_5000.mp4?download=1',
+      startSec: 0,
+      endSec: 5,
+      durationSec: 5,
+      sourceMode: 'original',
+      width: 1280,
+      height: 720,
+      fileSizeBytes: 120000,
+    },
+    {
+      id: 'c2',
+      index: 2,
+      title: 'Clip 2',
+      filename: 'clip_002_5000_10000.mp4',
+      url: '/api/jobs/j/clips/clip_002_5000_10000.mp4',
+      downloadUrl: '/api/jobs/j/clips/clip_002_5000_10000.mp4?download=1',
+      startSec: 5,
+      endSec: 10,
+      durationSec: 5,
+      sourceMode: 'original',
+      width: 1280,
+      height: 720,
+      fileSizeBytes: 135000,
+    },
+  ];
+
+  const result = removeClipByFilename(clips, 'clip_001_0_5000.mp4');
+  assert.equal(result.removed?.id, 'c1');
+  assert.deepEqual(
+    result.clips.map((c) => c.filename),
+    ['clip_002_5000_10000.mp4']
+  );
+
+  const missing = removeClipByFilename(result.clips, 'clip_999_0_1000.mp4');
+  assert.equal(missing.removed, null);
+  assert.equal(missing.clips.length, 1);
 });

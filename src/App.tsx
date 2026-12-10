@@ -1,23 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
-import {
-  FileArchive,
-  FileText,
-  Layers,
-  Monitor,
-  Scissors,
-  ShieldCheck,
-} from 'lucide-react';
-import { ErrorNotice } from './components/ErrorNotice';
-import { ExtractorControls } from './components/ExtractorControls';
+import { FileArchive, FileText } from 'lucide-react';
 import { LandingShowcase } from './components/LandingShowcase';
 import { LightboxModal } from './components/LightboxModal';
-import { MotionStudio } from './components/MotionStudio';
-import { ProgressPanel } from './components/ProgressPanel';
-import { SceneGallery } from './components/SceneGallery';
-import { TopBar } from './components/TopBar';
-import { VideoClipper } from './components/VideoClipper';
+import { StudioWorkspace } from './components/StudioWorkspace';
+import { TopBar, type StudioTab } from './components/TopBar';
 import { useTabCapture } from './hooks/useTabCapture';
+import { removeMotionScenesBySceneId } from './lib/sceneFilter';
 import { parseYouTubeUrl } from './lib/youtube';
 import type {
   ExtractionErrorInfo,
@@ -40,7 +29,15 @@ const DEFAULT_OPTIONS: ExtractionOptions = {
   includeVoiceOver: true,
 };
 
+function resolveInitialView(): 'landing' | 'studio' {
+  if (typeof window === 'undefined') return 'landing';
+  return window.location.pathname.startsWith('/studio') ? 'studio' : 'landing';
+}
+
 export default function App() {
+  const [activeView, setActiveView] = useState<'landing' | 'studio'>(resolveInitialView);
+  const [activeStudioTab, setActiveStudioTab] = useState<StudioTab>('motion');
+
   const [sourceType, setSourceType] = useState<ExtractionSourceType>('youtube');
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -61,6 +58,41 @@ export default function App() {
   const pollTimerRef = useRef<number | null>(null);
   const uploadAbortRef = useRef<AbortController | null>(null);
   const activeJobIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setActiveView(
+        window.location.pathname.startsWith('/studio') ? 'studio' : 'landing'
+      );
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateToLanding = useCallback(() => {
+    if (window.location.pathname !== '/') {
+      window.history.pushState(null, '', '/');
+    }
+    setActiveView('landing');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const navigateToStudio = useCallback(
+    (opts?: { sourceMode?: ExtractionSourceType; tab?: StudioTab }) => {
+      if (!window.location.pathname.startsWith('/studio')) {
+        window.history.pushState(null, '', '/studio');
+      }
+      if (opts?.sourceMode) {
+        setSourceType(opts.sourceMode);
+      }
+      if (opts?.tab) {
+        setActiveStudioTab(opts.tab);
+      }
+      setActiveView('studio');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    []
+  );
 
   const closeProgressStream = useCallback(() => {
     if (eventSourceRef.current) {
@@ -107,17 +139,6 @@ export default function App() {
         }
         setIsProcessing(false);
         closeProgressStream();
-        if (window.innerWidth < 1024) {
-          requestAnimationFrame(() => {
-            const targetId =
-              event.motionVideo?.status === 'ready'
-                ? 'motion-video'
-                : 'scene-gallery';
-            document
-              .getElementById(targetId)
-              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          });
-        }
         return true;
       }
 
@@ -472,6 +493,7 @@ export default function App() {
     setMetadata(undefined);
     setIsProcessing(false);
     setLightboxIndex(null);
+    setActiveStudioTab('motion');
   };
 
   const handleSyncOrderToMotion = (orderedScenes: ExtractedScene[]) => {
@@ -491,10 +513,38 @@ export default function App() {
         scenes: reordered,
       };
     });
-    document.getElementById('motion-video')?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
+    setActiveStudioTab('motion');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDeleteScene = async (scene: ExtractedScene) => {
+    if (!jobId) return;
+    const res = await fetch(
+      `/api/jobs/${jobId}/scenes/${encodeURIComponent(scene.filename)}`,
+      { method: 'DELETE' }
+    );
+    const payload = (await res.json().catch(() => ({}))) as {
+      scenes?: ExtractedScene[];
+      error?: string;
+    };
+    if (!res.ok || !payload.scenes) {
+      throw new Error(payload.error || 'Failed to delete scene image.');
+    }
+
+    const remainingIds = new Set(payload.scenes.map((s) => s.id));
+    setScenes((prev) =>
+      prev
+        .filter((s) => remainingIds.has(s.id))
+        .map((s, idx) => ({ ...s, index: idx + 1 }))
+    );
+    setMotionVideo((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        scenes: removeMotionScenesBySceneId(prev.scenes, scene.id),
+      };
     });
+    setLightboxIndex(null);
   };
 
   const handleGenerateMotion = async (params: {
@@ -563,267 +613,68 @@ export default function App() {
     void tabCapture.startCapture();
   };
 
-  const handleSelectModeAndScroll = (mode: ExtractionSourceType) => {
-    setSourceType(mode);
-    tabCapture.clearCaptureError();
-    document.getElementById('studio-workspace')?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    });
-  };
-
-  const hasSession = Boolean(isProcessing || progressEvent || errorInfo || scenes.length > 0);
-  const showMobileExportBar = !isProcessing && scenes.length > 0 && jobId !== null;
+  const hasSession = Boolean(
+    isProcessing || progressEvent || errorInfo || scenes.length > 0 || clips.length > 0
+  );
+  const showMobileExportBar =
+    activeView === 'studio' && !isProcessing && scenes.length > 0 && jobId !== null;
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-dvh flex flex-col bg-slate-50 text-slate-950">
-        <TopBar hasSession={hasSession} onReset={handleReset} />
+        <TopBar
+          activeView={activeView}
+          hasSession={hasSession}
+          onGoLanding={navigateToLanding}
+          onGoStudio={(tab) => navigateToStudio({ tab })}
+          onResetSession={handleReset}
+        />
 
-        {/* Scroll-Animated Product Landing Showcase (visible when no active job/results) */}
-        {!hasSession && (
-          <LandingShowcase onSelectModeAndScroll={handleSelectModeAndScroll} />
+        {activeView === 'landing' ? (
+          <main className="flex-1">
+            <LandingShowcase onOpenStudio={navigateToStudio} />
+          </main>
+        ) : (
+          <StudioWorkspace
+            sourceType={sourceType}
+            onSourceTypeChange={(next) => {
+              setSourceType(next);
+              tabCapture.clearCaptureError();
+            }}
+            youtubeUrl={youtubeUrl}
+            onYoutubeUrlChange={setYoutubeUrl}
+            selectedFile={selectedFile}
+            onFileSelect={setSelectedFile}
+            options={options}
+            onOptionsChange={setOptions}
+            isProcessing={isProcessing}
+            onExtract={handleExtract}
+            tabCapture={tabCapture}
+            progressEvent={progressEvent}
+            onCancel={handleCancel}
+            errorInfo={errorInfo}
+            onSwitchToUpload={handleSwitchToUpload}
+            onStartTabCapture={handleStartTabCapture}
+            jobId={jobId}
+            metadata={metadata}
+            scenes={scenes}
+            motionVideo={motionVideo}
+            clips={clips}
+            canClipOriginalVideo={canClipOriginalVideo}
+            activeTab={activeStudioTab}
+            onTabChange={(tab) => setActiveStudioTab(tab)}
+            onPreviewScene={(sceneId) => {
+              const idx = scenes.findIndex((s) => s.id === sceneId);
+              if (idx >= 0) setLightboxIndex(idx);
+            }}
+            onReorderScenes={setScenes}
+            onDeleteScene={handleDeleteScene}
+            onSyncOrderToMotion={handleSyncOrderToMotion}
+            onGenerateMotion={(params) => void handleGenerateMotion(params)}
+            onClipsUpdated={setClips}
+            showMobileExportBar={showMobileExportBar}
+          />
         )}
-
-        {/* Interactive Production Studio Workspace */}
-        <main
-          id="studio-workspace"
-          className={`scroll-mt-16 mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8 ${
-            showMobileExportBar ? 'pb-24 md:pb-10' : ''
-          }`}
-        >
-          {!hasSession && (
-            <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="font-mono text-xs font-semibold text-blue-600">
-                  Interactive Production Studio
-                </p>
-                <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
-                  Start a new extraction or motion workflow
-                </h2>
-              </div>
-              <p className="text-xs text-slate-500 font-mono tabular-nums">
-                Max file size 500 MB · Automatic post-session cleanup
-              </p>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start">
-            {/* Left column: Input & Extraction Settings */}
-            <div className={hasSession ? 'lg:sticky lg:top-20' : ''}>
-              <ExtractorControls
-                sourceType={sourceType}
-                onSourceTypeChange={(next) => {
-                  setSourceType(next);
-                  tabCapture.clearCaptureError();
-                }}
-                youtubeUrl={youtubeUrl}
-                onYoutubeUrlChange={setYoutubeUrl}
-                selectedFile={selectedFile}
-                onFileSelect={setSelectedFile}
-                options={options}
-                onOptionsChange={setOptions}
-                isProcessing={isProcessing}
-                onExtract={handleExtract}
-                tabCapture={tabCapture}
-              />
-            </div>
-
-            {/* Right column: Progress, Error, Blueprint Readiness, or Extracted Studio Panels */}
-            <div className="min-w-0 space-y-6">
-              {isProcessing && progressEvent && (
-                <ProgressPanel event={progressEvent} onCancel={handleCancel} />
-              )}
-
-              {!isProcessing && errorInfo && (
-                <ErrorNotice
-                  error={errorInfo}
-                  onSwitchToUpload={handleSwitchToUpload}
-                  canRecordTab={tabCapture.isSupported}
-                  onStartTabCapture={handleStartTabCapture}
-                  captureError={tabCapture.captureError}
-                />
-              )}
-
-              {!isProcessing && scenes.length > 0 && jobId && (
-                <>
-                  {/* Session Workspace Summary & Quick Jump Strip */}
-                  <div className="rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600 font-mono tabular-nums">
-                      <span className="font-semibold text-slate-950">
-                        {scenes.length} scenes
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>
-                        {motionVideo?.status === 'ready'
-                          ? 'Motion MP4 ready'
-                          : 'Remotion preview ready'}
-                      </span>
-                      {clips.length > 0 && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>{clips.length} clips cut</span>
-                        </>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-700">
-                      <a
-                        href="#motion-video"
-                        className="hover:text-blue-600 transition-colors whitespace-nowrap"
-                      >
-                        Motion Studio
-                      </a>
-                      <a
-                        href="#scene-gallery"
-                        className="hover:text-blue-600 transition-colors whitespace-nowrap"
-                      >
-                        Scene Gallery
-                      </a>
-                      <a
-                        href="#video-clipper"
-                        className="hover:text-blue-600 transition-colors whitespace-nowrap"
-                      >
-                        Video Clipper
-                      </a>
-                    </div>
-                  </div>
-
-                  <MotionStudio
-                    videoTitle={metadata?.title}
-                    scenes={scenes}
-                    motionVideo={motionVideo}
-                    isProcessing={isProcessing}
-                    defaultIncludeVoiceOver={options.includeVoiceOver}
-                    onGenerateMotion={(params) => void handleGenerateMotion(params)}
-                  />
-                  <SceneGallery
-                    jobId={jobId}
-                    metadata={metadata}
-                    scenes={scenes}
-                    onPreviewScene={(sceneId) => {
-                      const idx = scenes.findIndex((s) => s.id === sceneId);
-                      if (idx >= 0) setLightboxIndex(idx);
-                    }}
-                    onReorderScenes={setScenes}
-                    onSyncOrderToMotion={
-                      motionVideo && motionVideo.scenes.length > 0
-                        ? handleSyncOrderToMotion
-                        : undefined
-                    }
-                  />
-                  <VideoClipper
-                    jobId={jobId}
-                    metadata={metadata}
-                    scenes={scenes}
-                    motionVideo={motionVideo}
-                    canClipOriginalVideo={canClipOriginalVideo}
-                    clips={clips}
-                    onClipsUpdated={setClips}
-                  />
-                </>
-              )}
-
-              {!isProcessing && !errorInfo && scenes.length === 0 && (
-                <section
-                  aria-label="Configured pipeline blueprint"
-                  className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
-                >
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-5">
-                    <div>
-                      <p className="font-mono text-[11px] font-semibold text-blue-600">
-                        Pipeline Configuration Preview
-                      </p>
-                      <h3 className="mt-1 text-lg font-bold text-slate-950">
-                        Built for software tutorials and product walkthroughs
-                      </h3>
-                    </div>
-                    <span className="font-mono text-xs text-slate-500 tabular-nums shrink-0">
-                      Target: {options.targetSceneCount} scenes
-                    </span>
-                  </div>
-
-                  <div className="divide-y divide-slate-100">
-                    <div className="flex items-start gap-4 py-4">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-white">
-                        <Monitor className="h-4 w-4" aria-hidden="true" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h4 className="text-sm font-bold text-slate-950">
-                            01. Interface &amp; Presenter Filtering
-                          </h4>
-                          <span className="font-mono text-xs text-slate-500">
-                            {options.skipPresenters ? 'Presenters skipped' : 'Keep all frames'}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-sm text-slate-600 leading-relaxed">
-                          Retains crisp code editors, dashboards, settings panels, and recordings with small corner overlays while omitting full-screen talking heads.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-4 py-4">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-800">
-                        <Layers className="h-4 w-4" aria-hidden="true" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h4 className="text-sm font-bold text-slate-950">
-                            02. Regional Diff, Blur Guard &amp; OCR Titles
-                          </h4>
-                          <span className="font-mono text-xs text-slate-500">
-                            {options.removeDuplicates ? 'Deduplication active' : 'Raw transitions'}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-sm text-slate-600 leading-relaxed">
-                          Captures subtle UI state changes and assigns keyword-searchable titles so you can filter, reorder, and export ZIP or PDF packages cleanly.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-4 py-4">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-800">
-                        <Scissors className="h-4 w-4" aria-hidden="true" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h4 className="text-sm font-bold text-slate-950">
-                            03. Remotion Motion Studio &amp; MP4 Clipper
-                          </h4>
-                          <span className="font-mono text-xs text-slate-500">
-                            {options.autoGenerateMotionVideo
-                              ? options.includeVoiceOver
-                                ? 'Auto MP4 + Piper TTS'
-                                : 'Auto visual MP4'
-                              : 'Manual render'}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-sm text-slate-600 leading-relaxed">
-                          Preview camera animations and four caption styles live, adjust playback speed or transitions, and split long videos into short MP4 clips.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-start gap-4 pt-4">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-800">
-                        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                      </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-slate-950">
-                          04. Native Resolution &amp; Automatic Cleanup
-                        </h4>
-                        <p className="mt-1 text-sm text-slate-600 leading-relaxed">
-                          Every PNG frame and video clip preserves original aspect ratio and visual sharpness, with temporary workspace files automatically removed.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </section>
-              )}
-            </div>
-          </div>
-        </main>
 
         {/* Quiet Editorial Footer */}
         <footer className="border-t border-slate-200 bg-white">
@@ -834,24 +685,68 @@ export default function App() {
               <span>Local FFmpeg, Tesseract OCR, Remotion, and Piper neural voice synthesis</span>
             </div>
             <div className="flex items-center gap-5 font-medium text-slate-600">
-              <a href="#studio-workspace" className="hover:text-slate-950">
-                Studio
-              </a>
-              {!hasSession && (
+              {activeView === 'landing' ? (
                 <>
                   <a href="#workflow-showcase" className="hover:text-slate-950">
                     Workflow
                   </a>
                   <a href="#capabilities" className="hover:text-slate-950">
-                    Capabilities
+                    Features
                   </a>
+                  <a href="#technical-specs" className="hover:text-slate-950">
+                    Specs
+                  </a>
+                  <a
+                    href="/studio"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToStudio();
+                    }}
+                    className="font-semibold text-blue-600 hover:text-blue-700"
+                  >
+                    Open Studio
+                  </a>
+                </>
+              ) : (
+                <>
+                  <a
+                    href="/"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigateToLanding();
+                    }}
+                    className="hover:text-slate-950"
+                  >
+                    Public Overview
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setActiveStudioTab('motion')}
+                    className="hover:text-slate-950"
+                  >
+                    Motion Studio
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveStudioTab('gallery')}
+                    className="hover:text-slate-950"
+                  >
+                    Scene Gallery
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveStudioTab('clipper')}
+                    className="hover:text-slate-950"
+                  >
+                    Video Clipper
+                  </button>
                 </>
               )}
             </div>
           </div>
         </footer>
 
-        {/* Mobile thumb-zone export bar (visible only on mobile when scenes exist) */}
+        {/* Mobile thumb-zone export bar (visible only on mobile inside Studio when scenes exist) */}
         {showMobileExportBar && (
           <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md px-4 py-2 pb-safe md:hidden">
             <div className="mx-auto grid max-w-md grid-cols-2 gap-2.5">

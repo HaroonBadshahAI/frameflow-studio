@@ -42,6 +42,11 @@ export type CaptionStylePreset =
   | 'broadcast_bar'
   | 'minimal_glass';
 
+export type CaptureFrameStyle =
+  | 'browser_frame'
+  | 'studio_tilt'
+  | 'clean_canvas';
+
 export type SceneRole =
   | 'overview'
   | 'code_editor'
@@ -54,6 +59,8 @@ export interface MotionGlobalSettings {
   transitionDurationSec: number; // 0.2 .. 1.5
   playbackSpeed: number; // 0.5 .. 2.5
   captionStyle: CaptionStylePreset;
+  frameStyle?: CaptureFrameStyle;
+  showCursorFocus?: boolean;
 }
 
 export interface MotionScenePlan {

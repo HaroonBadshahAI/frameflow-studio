@@ -5,7 +5,6 @@ import {
   useTransform,
 } from 'motion/react';
 import {
-  ArrowDown,
   ArrowRight,
   Clapperboard,
   FileArchive,
@@ -15,16 +14,17 @@ import {
   Monitor,
   Play,
   ScanLine,
-  Scissors,
+  Search,
   SlidersHorizontal,
 } from 'lucide-react';
 import heroMotionStudioImg from '../assets/images/hero_motion_studio_1796825124075.jpg';
 import featureSceneCaptureImg from '../assets/images/feature_scene_capture_1796825125384.jpg';
 import featureClipExportImg from '../assets/images/feature_clip_export_1796825124968.jpg';
 import type { CaptionStylePreset, ExtractionSourceType } from '../types/extraction';
+import type { StudioTab } from './TopBar';
 
 interface LandingShowcaseProps {
-  onSelectModeAndScroll: (mode: ExtractionSourceType) => void;
+  onOpenStudio: (opts?: { sourceMode?: ExtractionSourceType; tab?: StudioTab }) => void;
 }
 
 const PIPELINE_STEPS = [
@@ -33,25 +33,25 @@ const PIPELINE_STEPS = [
     step: '01',
     title: 'Intelligent Frame Scanning',
     summary:
-      'Scans video timelines at low resolution to detect layout shifts, code changes, modal overlays, and terminal output while filtering out blur and talking-head segments.',
+      'Ingest YouTube tutorials, local MP4/MOV recordings, or live screen captures. Detects UI transitions, code changes, and modals while filtering blur and talking heads.',
     metric: 'Grid-diff + blur guard',
     output: 'Clean chronological anchors',
   },
   {
     id: 'ocr',
     step: '02',
-    title: 'OCR Title & Focus Detection',
+    title: 'OCR Search, Filter & Reordering',
     summary:
-      'Reads interface headings on extracted screenshots to populate keyword-searchable scene titles, coordinates, and camera focus targets automatically.',
-    metric: 'Tesseract OCR + quadrant focus',
-    output: 'Searchable UI sequence',
+      'Automatically reads UI headings to generate searchable scene titles. Filter by keyword or timestamp range and drag-and-drop cards into any custom sequence.',
+    metric: 'OCR titles + drag-and-drop',
+    output: 'ZIP & PDF export sequence',
   },
   {
     id: 'motion',
     step: '03',
     title: 'Remotion & Voice-Over Studio',
     summary:
-      'Preview animations instantly in an interactive Remotion player with custom playback speeds, transition timings, four caption styles, and free Piper neural narration.',
+      'Preview animations live in Remotion with drag-reorder timeline tracks, 0.5x–2.5x playback speed, custom transitions, four caption presets, and Piper voice-over.',
     metric: '0.5x–2.5x speed · 4 caption modes',
     output: 'Synchronized 1080p/720p MP4',
   },
@@ -60,7 +60,7 @@ const PIPELINE_STEPS = [
     step: '04',
     title: 'Precision Video Clipping',
     summary:
-      'Split long recordings or rendered walkthroughs into individual short MP4 clips by scene boundaries, fixed intervals, or custom timestamp ranges.',
+      'Split long source videos or rendered walkthroughs into short individual MP4 clips by scene boundaries, fixed 5s–60s intervals, or custom start/end ranges.',
     metric: 'Scene, interval, or custom cuts',
     output: 'Individual MP4s + batch ZIP',
   },
@@ -98,7 +98,7 @@ const CAPTION_DEMOS: Array<{
   },
 ];
 
-export function LandingShowcase({ onSelectModeAndScroll }: LandingShowcaseProps) {
+export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
   const heroRef = useRef<HTMLElement>(null);
   const pipelineRef = useRef<HTMLElement>(null);
 
@@ -123,7 +123,7 @@ export function LandingShowcase({ onSelectModeAndScroll }: LandingShowcaseProps)
   const activeCaption = CAPTION_DEMOS[previewCaptionIdx];
 
   return (
-    <div className="border-b border-slate-200/80 bg-white">
+    <div className="bg-white">
       {/* SECTION 1: Dark Obsidian Editorial Hero */}
       <section
         ref={heroRef}
@@ -145,47 +145,46 @@ export function LandingShowcase({ onSelectModeAndScroll }: LandingShowcaseProps)
             >
               <div>
                 <p className="text-xs font-semibold tracking-wide text-blue-400 font-mono">
-                  Free Local Video Production Suite
+                  100% Free Local Video Production Suite
                 </p>
 
                 <h1
                   className="mt-4 font-bold tracking-tight text-white text-balance"
                   style={{ fontSize: 'clamp(2.25rem, 4.1vw, 3.65rem)', lineHeight: 1.08 }}
                 >
-                  Turn tutorial recordings into sharp screenshots, motion graphics, and short clips
+                  Turn tutorial videos into crisp screenshots, motion graphics, and short clips
                 </h1>
 
                 <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300">
-                  Upload any local screen recording or paste a YouTube tutorial link. Scene Extractor isolates every clean UI step at native resolution, animates scenes in an open-source Remotion studio with synchronized local voice-over, and splits long videos into ready-to-share MP4 segments.
+                  Extract clean, full-resolution UI steps from local recordings, YouTube links, or live screen capture. Search and reorder scenes, animate them in Remotion with synchronized local voice-over, and split long tutorials into ready-to-share MP4 clips.
                 </p>
 
                 <div className="mt-8 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => onSelectModeAndScroll('upload')}
+                    onClick={() => onOpenStudio({ sourceMode: 'upload' })}
                     className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-500 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
                   >
-                    Open Extraction Studio
-                    <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                    Launch Studio
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </button>
 
                   <a
                     href="#workflow-showcase"
                     className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/70 px-5 py-3 text-sm font-semibold text-slate-100 hover:bg-slate-800 hover:border-slate-600 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
                   >
-                    See How It Works
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    Explore All Features
+                    <Play className="h-4 w-4" aria-hidden="true" />
                   </a>
                 </div>
               </div>
 
-              {/* Clean unboxed factual specification line */}
               <div className="mt-10 border-t border-slate-800/90 pt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-400 font-mono tabular-nums">
-                <span>Zero API keys or paid plans</span>
+                <span>Zero API keys or subscriptions</span>
                 <span aria-hidden="true">·</span>
                 <span>Native PNG + ZIP + PDF</span>
                 <span aria-hidden="true">·</span>
-                <span>Remotion live timeline</span>
+                <span>Remotion &amp; Piper TTS</span>
                 <span aria-hidden="true">·</span>
                 <span>MP4 multi-clip splitter</span>
               </div>
@@ -212,7 +211,6 @@ export function LandingShowcase({ onSelectModeAndScroll }: LandingShowcaseProps)
                   className="absolute inset-0 bg-gradient-to-t from-[#080C16] via-[#080C16]/35 to-transparent"
                 />
 
-                {/* Parallax Timeline Strip Overlay */}
                 <motion.div
                   style={{ y: heroOverlayY }}
                   className="absolute inset-x-4 bottom-4 rounded-xl border border-white/15 bg-slate-950/90 backdrop-blur-md p-4"
@@ -256,7 +254,7 @@ export function LandingShowcase({ onSelectModeAndScroll }: LandingShowcaseProps)
       <section
         ref={pipelineRef}
         id="workflow-showcase"
-        className="scroll-mt-20 mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
+        className="scroll-mt-20 mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8"
       >
         <motion.div
           initial={{ opacity: 0, y: 18 }}
@@ -266,13 +264,13 @@ export function LandingShowcase({ onSelectModeAndScroll }: LandingShowcaseProps)
           className="max-w-2xl"
         >
           <p className="text-xs font-semibold text-blue-600 font-mono">
-            End-to-End Automated Pipeline
+            End-to-End Studio Pipeline
           </p>
           <h2
             className="mt-2 font-bold tracking-tight text-slate-950 text-balance"
             style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.35rem)', lineHeight: 1.15 }}
           >
-            From raw screen recording to animated scenes and individual MP4 clips
+            Every studio tool built into one automated creative flow
           </h2>
         </motion.div>
 
@@ -377,17 +375,26 @@ export function LandingShowcase({ onSelectModeAndScroll }: LandingShowcaseProps)
                 <div className="space-y-4">
                   <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-400">
-                      <span>Detected Heading: &quot;Settings &amp; Webhook Keys&quot;</span>
-                      <span className="text-amber-400">Focus (62%, 38%)</span>
+                      <span>Search: &quot;Settings&quot; · Range 00:02 – 00:45</span>
+                      <span className="text-amber-400">Drag-and-drop synced</span>
                     </div>
-                    <div className="relative h-28 rounded-lg border border-slate-700 bg-slate-950 p-3">
-                      <div className="h-3 w-40 rounded bg-slate-700 mb-2" />
-                      <div className="h-2.5 w-64 rounded bg-slate-800" />
-                      <div className="absolute right-8 bottom-4 h-12 w-36 rounded border-2 border-amber-400/90 bg-blue-500/10" />
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="rounded-lg border border-blue-500/50 bg-slate-950 p-3">
+                        <p className="font-mono text-[11px] text-blue-400">#01 · 00:08</p>
+                        <p className="mt-1 text-xs font-semibold text-white">
+                          Settings and API Keys
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-slate-700 bg-slate-950 p-3">
+                        <p className="font-mono text-[11px] text-slate-400">#02 · 00:21</p>
+                        <p className="mt-1 text-xs font-semibold text-white">
+                          Webhook Configuration
+                        </p>
+                      </div>
                     </div>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Every extracted PNG receives OCR-detected titles and keywords so you can filter scenes instantly by topic or timestamp range.
+                    Filter scenes by OCR-detected headings or timestamp windows, reorder cards interactively, and export custom-ordered ZIP or PDF packages.
                   </p>
                 </div>
               )}
@@ -444,15 +451,24 @@ export function LandingShowcase({ onSelectModeAndScroll }: LandingShowcaseProps)
 
               <div className="flex items-center justify-between border-t border-slate-800 pt-4">
                 <span className="text-xs text-slate-400">
-                  Ready to process a local video or YouTube link?
+                  All four tools run directly inside the dedicated Studio workspace.
                 </span>
                 <button
                   type="button"
-                  onClick={() => onSelectModeAndScroll('upload')}
+                  onClick={() =>
+                    onOpenStudio({
+                      tab:
+                        activePipelineIdx === 3
+                          ? 'clipper'
+                          : activePipelineIdx === 1
+                            ? 'gallery'
+                            : 'motion',
+                    })
+                  }
                   className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500 transition-colors whitespace-nowrap"
                 >
-                  Try in Studio
-                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                  Open in Studio
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -465,31 +481,31 @@ export function LandingShowcase({ onSelectModeAndScroll }: LandingShowcaseProps)
         id="capabilities"
         className="scroll-mt-20 border-t border-slate-200/80 bg-slate-50/70"
       >
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
+            className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
           >
             <div className="max-w-2xl">
               <p className="text-xs font-semibold text-blue-600 font-mono">
-                Core Capabilities
+                Complete Studio Feature Set
               </p>
               <h2
                 className="mt-2 font-bold tracking-tight text-slate-950 text-balance"
                 style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.35rem)', lineHeight: 1.15 }}
               >
-                Engineered for precision UI capture, motion animation, and segment export
+                Built for crisp UI capture, motion animation, filtering, and short-clip export
               </h2>
             </div>
             <button
               type="button"
-              onClick={() => onSelectModeAndScroll('youtube')}
+              onClick={() => onOpenStudio({ sourceMode: 'youtube' })}
               className="inline-flex min-h-[42px] items-center gap-2 self-start sm:self-auto rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 whitespace-nowrap shrink-0"
             >
-              Paste YouTube URL
+              Try with YouTube URL
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </motion.div>
@@ -505,14 +521,14 @@ export function LandingShowcase({ onSelectModeAndScroll }: LandingShowcaseProps)
             >
               <div className="p-6 pb-4">
                 <div className="flex items-center justify-between gap-2 text-xs font-mono text-slate-500">
-                  <span>01 · Smart Frame Selection</span>
+                  <span>01 · Smart Frame Selection &amp; OCR Filtering</span>
                   <span>Original aspect ratio · PNG</span>
                 </div>
                 <h3 className="mt-2 text-xl font-bold text-slate-950">
                   Captures complete UI states while discarding blur, fades, and talking heads
                 </h3>
                 <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                  Filters out crossfade ghosts and duplicate frames, detects subtle dialog changes, indexes OCR titles for keyword search, and lets you reorder scenes via drag-and-drop before ZIP or PDF export.
+                  Filters out crossfade ghosts and duplicates, indexes OCR titles for keyword and timestamp filtering, and supports drag-and-drop gallery reordering before ZIP or PDF export.
                 </p>
               </div>
               <div className="px-6 pb-6">
@@ -608,7 +624,7 @@ export function LandingShowcase({ onSelectModeAndScroll }: LandingShowcaseProps)
               </div>
             </motion.article>
 
-            {/* Companion Card 3 (5 cols): Free Voice-Over & Timing */}
+            {/* Companion Card 3 (5 cols): Free Voice-Over, Timing & Search */}
             <motion.article
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -618,14 +634,14 @@ export function LandingShowcase({ onSelectModeAndScroll }: LandingShowcaseProps)
             >
               <div>
                 <div className="flex items-center justify-between gap-2 text-xs font-mono text-slate-500">
-                  <span>03 · Narration & Timing</span>
+                  <span>03 · Voice-Over, Speed &amp; Filtering</span>
                   <span>Piper Neural TTS</span>
                 </div>
                 <h3 className="mt-2 text-xl font-bold text-slate-950">
-                  Free synchronized local voice-over and per-scene pacing
+                  Free synchronized narration and granular timing controls
                 </h3>
                 <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                  Automatically writes step captions and synthesizes natural narration locally via Piper TTS, scaling voice tempo cleanly whenever you speed up or slow down scenes.
+                  Writes step captions and renders local Piper TTS narration automatically, scaling voice tempo smoothly across global or per-scene speed adjustments.
                 </p>
               </div>
 
@@ -647,9 +663,16 @@ export function LandingShowcase({ onSelectModeAndScroll }: LandingShowcaseProps)
                 <div className="flex items-center justify-between py-2.5">
                   <span className="flex items-center gap-2 font-medium text-slate-700">
                     <Clapperboard className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
-                    Transition overlap window
+                    Transition window
                   </span>
                   <span className="font-mono text-slate-900 tabular-nums">0.20s – 1.50s</span>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <span className="flex items-center gap-2 font-medium text-slate-700">
+                    <Search className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
+                    Scene title search &amp; range
+                  </span>
+                  <span className="font-mono text-slate-900">OCR + From/To</span>
                 </div>
               </div>
             </motion.article>
@@ -689,12 +712,12 @@ export function LandingShowcase({ onSelectModeAndScroll }: LandingShowcaseProps)
         </div>
       </section>
 
-      {/* SECTION 4: Numbered Architecture Proof Strip */}
+      {/* SECTION 4: Numbered Architecture Proof Strip + Studio Launch Callout */}
       <section
         id="technical-specs"
         className="scroll-mt-20 border-t border-slate-200/80 bg-white"
       >
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 space-y-14">
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {[
               {
@@ -746,6 +769,45 @@ export function LandingShowcase({ onSelectModeAndScroll }: LandingShowcaseProps)
               );
             })}
           </div>
+
+          {/* Dedicated Studio Launch Banner */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            className="rounded-2xl bg-[#080C16] p-8 sm:p-10 text-white studio-dark-grid border border-slate-800 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between"
+          >
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs font-semibold text-blue-400">
+                Ready to Create
+              </p>
+              <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-white text-balance">
+                Open the dedicated production studio and process your first video
+              </h2>
+              <p className="mt-2 text-sm text-slate-300 leading-relaxed">
+                Upload a recording up to 500 MB, paste a YouTube tutorial link, or record a browser tab directly inside the studio workspace.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => onOpenStudio({ sourceMode: 'upload' })}
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-500 active:scale-[0.98] transition-all whitespace-nowrap"
+              >
+                Open Studio Workspace
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenStudio({ sourceMode: 'youtube' })}
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 transition-colors whitespace-nowrap"
+              >
+                Use YouTube Link
+              </button>
+            </div>
+          </motion.div>
         </div>
       </section>
     </div>

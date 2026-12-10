@@ -23,6 +23,7 @@ import {
 import type {
   CameraMotionPreset,
   CaptionStylePreset,
+  CaptureFrameStyle,
   ExtractedScene,
   MotionGlobalSettings,
   MotionScenePlan,
@@ -91,12 +92,36 @@ const CAPTION_STYLE_OPTIONS: Array<{
   },
 ];
 
+const FRAME_STYLE_OPTIONS: Array<{
+  value: CaptureFrameStyle;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: 'browser_frame',
+    label: 'Browser Window',
+    description: 'Studio window bezel + step header',
+  },
+  {
+    value: 'studio_tilt',
+    label: '3D Perspective Stage',
+    description: 'Dynamic SaaS entrance tilt',
+  },
+  {
+    value: 'clean_canvas',
+    label: 'Clean Canvas',
+    description: 'Minimal frameless UI view',
+  },
+];
+
 const SPEED_PRESETS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 const DEFAULT_SETTINGS: MotionGlobalSettings = {
   transitionDurationSec: 0.45,
   playbackSpeed: 1,
   captionStyle: 'lower_third',
+  frameStyle: 'browser_frame',
+  showCursorFocus: true,
 };
 
 export function MotionStudio({
@@ -124,7 +149,7 @@ export function MotionStudio({
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
 
   useEffect(() => {
-    if (motionVideo?.scenes && motionVideo.scenes.length > 0) {
+    if (motionVideo?.scenes) {
       setDraftScenes(motionVideo.scenes);
     }
     if (motionVideo?.settings) {
@@ -157,7 +182,9 @@ export function MotionStudio({
     if (
       Math.abs(prev.playbackSpeed - settings.playbackSpeed) > 0.01 ||
       Math.abs(prev.transitionDurationSec - settings.transitionDurationSec) > 0.01 ||
-      prev.captionStyle !== settings.captionStyle
+      prev.captionStyle !== settings.captionStyle ||
+      (prev.frameStyle ?? 'browser_frame') !== (settings.frameStyle ?? 'browser_frame') ||
+      (prev.showCursorFocus ?? true) !== (settings.showCursorFocus ?? true)
     ) {
       return true;
     }
@@ -253,7 +280,7 @@ export function MotionStudio({
           </div>
           <button
             type="button"
-            disabled={isProcessing}
+            disabled={isProcessing || scenes.length === 0}
             onClick={() =>
               onGenerateMotion({
                 includeVoiceOver: defaultIncludeVoiceOver,
@@ -432,7 +459,11 @@ export function MotionStudio({
               className="w-full aspect-video bg-slate-950"
             />
           </div>
-        ) : null}
+        ) : (
+          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 text-center text-xs text-slate-300">
+            No scenes remain in the storyboard. Run a new extraction to build a motion sequence.
+          </div>
+        )}
       </div>
 
       {/* Studio Control Deck */}
@@ -560,6 +591,88 @@ export function MotionStudio({
                     </button>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* Capture Framing & Cursor Focus Controls */}
+            <div className="grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 lg:grid-cols-[1fr_260px] lg:items-end">
+              <div className="space-y-2">
+                <span className="block text-xs font-semibold text-slate-900">
+                  Capture Framing Style
+                </span>
+                <div
+                  role="radiogroup"
+                  aria-label="Capture framing style"
+                  className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+                >
+                  {FRAME_STYLE_OPTIONS.map((opt) => {
+                    const activeFrameStyle = settings.frameStyle ?? 'browser_frame';
+                    const selected = activeFrameStyle === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => updateSettings({ frameStyle: opt.value })}
+                        className={`flex flex-col items-start rounded-xl border p-2.5 text-left transition-all min-h-[52px] ${
+                          selected
+                            ? 'border-slate-950 bg-slate-950 text-white'
+                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                        }`}
+                      >
+                        <span
+                          className={`text-xs font-semibold ${
+                            selected ? 'text-white' : 'text-slate-950'
+                          }`}
+                        >
+                          {opt.label}
+                        </span>
+                        <span
+                          className={`mt-0.5 text-[11px] leading-tight ${
+                            selected ? 'text-slate-300' : 'text-slate-500'
+                          }`}
+                        >
+                          {opt.description}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3">
+                <div className="min-w-0">
+                  <span
+                    id="cursor-focus-label"
+                    className="block text-xs font-semibold text-slate-900"
+                  >
+                    Animated Cursor &amp; Focus
+                  </span>
+                  <span className="block text-[11px] text-slate-500">
+                    Pointer click &amp; spotlight box
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={settings.showCursorFocus ?? true}
+                  aria-labelledby="cursor-focus-label"
+                  onClick={() =>
+                    updateSettings({
+                      showCursorFocus: !(settings.showCursorFocus ?? true),
+                    })
+                  }
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                    (settings.showCursorFocus ?? true) ? 'bg-blue-600' : 'bg-slate-300'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+                      (settings.showCursorFocus ?? true) ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
               </div>
             </div>
           </div>

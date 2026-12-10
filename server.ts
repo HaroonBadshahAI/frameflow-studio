@@ -9,6 +9,8 @@ import {
   appendUploadChunk,
   completeChunkedUpload,
   createChunkedUploadSession,
+  deleteExtractedScene,
+  deleteGeneratedClip,
   deleteJob,
   getJob,
   isValidSceneFilename,
@@ -28,6 +30,7 @@ import {
 import type {
   CameraMotionPreset,
   CaptionStylePreset,
+  CaptureFrameStyle,
   ExtractionOptions,
   MotionGlobalSettings,
   MotionScenePlan,
@@ -116,6 +119,12 @@ const VALID_CAPTION_STYLES = new Set<CaptionStylePreset>([
   'minimal_glass',
 ]);
 
+const VALID_FRAME_STYLES = new Set<CaptureFrameStyle>([
+  'browser_frame',
+  'studio_tilt',
+  'clean_canvas',
+]);
+
 function sanitizeMotionSettings(raw: unknown): MotionGlobalSettings {
   const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const rawTrans = Number(obj.transitionDurationSec);
@@ -125,6 +134,13 @@ function sanitizeMotionSettings(raw: unknown): MotionGlobalSettings {
     VALID_CAPTION_STYLES.has(obj.captionStyle as CaptionStylePreset)
       ? (obj.captionStyle as CaptionStylePreset)
       : 'lower_third';
+  const frameStyle =
+    typeof obj.frameStyle === 'string' &&
+    VALID_FRAME_STYLES.has(obj.frameStyle as CaptureFrameStyle)
+      ? (obj.frameStyle as CaptureFrameStyle)
+      : 'browser_frame';
+  const showCursorFocus =
+    typeof obj.showCursorFocus === 'boolean' ? obj.showCursorFocus : true;
 
   return {
     transitionDurationSec: Number.isFinite(rawTrans)
@@ -134,6 +150,8 @@ function sanitizeMotionSettings(raw: unknown): MotionGlobalSettings {
       ? Math.max(0.5, Math.min(2.5, Number(rawSpeed.toFixed(2))))
       : 1,
     captionStyle,
+    frameStyle,
+    showCursorFocus,
   };
 }
 
@@ -551,6 +569,27 @@ async function startServer(): Promise<void> {
     }
     res.setHeader('Content-Type', 'video/mp4');
     res.sendFile(filePath);
+  });
+
+  app.delete('/api/jobs/:jobId/clips/:filename', (req, res) => {
+    const result = deleteGeneratedClip(req.params.jobId, req.params.filename);
+    if (!result.deleted || !result.clips) {
+      res.status(404).json({ error: result.error ?? 'Video clip not found.' });
+      return;
+    }
+    res.json({ clips: result.clips });
+  });
+
+  app.delete('/api/jobs/:jobId/scenes/:filename', (req, res) => {
+    const result = deleteExtractedScene(req.params.jobId, req.params.filename);
+    if (!result.deleted || !result.scenes) {
+      res.status(404).json({ error: result.error ?? 'Scene image not found.' });
+      return;
+    }
+    res.json({
+      scenes: result.scenes,
+      motionScenes: result.motionScenes,
+    });
   });
 
   app.get('/api/jobs/:jobId/download/zip', (req, res) => {

@@ -21,6 +21,11 @@ import {
   type AnalyzedFrame,
   type PreviousFrameState,
 } from '../lib/sceneAnalysis.ts';
+import {
+  removeClipByFilename,
+  removeMotionScenesBySceneId,
+  removeSceneByFilename,
+} from '../lib/sceneFilter.ts';
 import { formatTimestamp, parseYouTubeUrl } from '../lib/youtube.ts';
 import type {
   ExtractionErrorInfo,
@@ -34,8 +39,9 @@ import type {
   VideoClipRange,
   VideoMetadata,
 } from '../types/extraction.ts';
-import { generateMotionGraphicsVideo } from './motionRenderer.ts';
+import { generateMotionGraphicsVideo, type MotionRenderOutput } from './motionRenderer.ts';
 import { analyzeScenesOcr } from './ocrAnalyzer.ts';
+import { renderRemotionMotionVideo } from './remotionRender.ts';
 import { cutVideoIntoClips } from './videoClipper.ts';
 import { synthesizeVoiceOvers } from './voiceOver.ts';
 
@@ -1190,6 +1196,8 @@ const DEFAULT_MOTION_SETTINGS: MotionGlobalSettings = {
   transitionDurationSec: 0.45,
   playbackSpeed: 1,
   captionStyle: 'lower_third',
+  frameStyle: 'browser_frame',
+  showCursorFocus: true,
 };
 
 async function runMotionGenerationForJob(
@@ -1206,6 +1214,11 @@ async function runMotionGenerationForJob(
       settings?.transitionDurationSec ?? DEFAULT_MOTION_SETTINGS.transitionDurationSec,
     playbackSpeed: settings?.playbackSpeed ?? DEFAULT_MOTION_SETTINGS.playbackSpeed,
     captionStyle: settings?.captionStyle ?? DEFAULT_MOTION_SETTINGS.captionStyle,
+    frameStyle: settings?.frameStyle ?? DEFAULT_MOTION_SETTINGS.frameStyle,
+    showCursorFocus:
+      typeof settings?.showCursorFocus === 'boolean'
+        ? settings.showCursorFocus
+        : DEFAULT_MOTION_SETTINGS.showCursorFocus,
   };
   let storyboard: MotionScenePlan[] = customScenes ? [...customScenes] : [];
 
@@ -1304,7 +1317,7 @@ async function runMotionGenerationForJob(
 
     const outVideoPath = path.join(job.jobDir, 'motion_video.mp4');
     const outPosterPath = path.join(job.jobDir, 'motion_poster.jpg');
-    const renderResult = await generateMotionGraphicsVideo({
+    const renderInput = {
       workDir: job.jobDir,
       scenesDir: job.scenesDir,
       outVideoPath,
@@ -1314,7 +1327,7 @@ async function runMotionGenerationForJob(
       voiceClips,
       settings: effectiveSettings,
       isCancelled: () => job.cancelled,
-      onProgress: (pct, msg) => {
+      onProgress: (pct: number, msg: string) => {
         const mappedPct = partOfInitialPipeline
           ? Math.min(98, Math.round(84 + ((pct - 68) / 30) * 14))
           : Math.min(98, Math.round(58 + ((pct - 68) / 30) * 40));
@@ -1331,7 +1344,17 @@ async function runMotionGenerationForJob(
           },
         });
       },
-    });
+    };
+
+    let renderResult: MotionRenderOutput;
+    try {
+      renderResult = await renderRemotionMotionVideo(renderInput);
+    } catch (remotionErr) {
+      if (job.cancelled) {
+        throw remotionErr;
+      }
+      renderResult = await generateMotionGraphicsVideo(renderInput);
+    }
 
     try {
       fs.rmSync(voiceDir, { recursive: true, force: true });
@@ -1559,6 +1582,101 @@ export function resolveSceneFilePath(jobId: string, filename: string): string | 
   const candidate = assertSafePath(job.scenesDir, path.join(job.scenesDir, filename));
   if (!fs.existsSync(candidate)) return null;
   return candidate;
+}
+
+export function deleteExtractedScene(
+  jobId: string,
+  filename: string
+): {
+  deleted: boolean;
+  scenes?: ExtractedScene[];
+  motionScenes?: MotionScenePlan[];
+  error?: string;
+} {
+  const job = getJob(jobId);
+  if (!job) {
+    return { deleted: false, error: 'Extraction job not found or expired.' };
+  }
+  if (!isValidSceneFilename(filename)) {
+    return { deleted: false, error: 'Invalid scene filename.' };
+  }
+  scheduleCleanup(job);
+
+  const currentScenes = job.latestEvent.scenes ?? [];
+  const { removed, scenes: nextScenes } = removeSceneByFilename(currentScenes, filename);
+  if (!removed) {
+    return { deleted: false, error: 'Scene image not found.' };
+  }
+
+  const candidate = assertSafePath(job.scenesDir, path.join(job.scenesDir, filename));
+  try {
+    fs.rmSync(candidate, { force: true });
+  } catch {
+    // Ignore file removal error if already missing
+  }
+
+  if (job.sceneInputs) {
+    job.sceneInputs = job.sceneInputs
+      .filter((item) => item.filename !== filename)
+      .map((item, idx) => ({ ...item, sceneIndex: idx + 1 }));
+  }
+
+  let nextMotionVideo = job.latestEvent.motionVideo;
+  if (nextMotionVideo && Array.isArray(nextMotionVideo.scenes)) {
+    nextMotionVideo = {
+      ...nextMotionVideo,
+      scenes: removeMotionScenesBySceneId(nextMotionVideo.scenes, removed.id),
+    };
+  }
+
+  job.latestEvent = {
+    ...job.latestEvent,
+    scenes: nextScenes,
+    motionVideo: nextMotionVideo,
+  };
+
+  return {
+    deleted: true,
+    scenes: nextScenes,
+    motionScenes: nextMotionVideo?.scenes,
+  };
+}
+
+export function deleteGeneratedClip(
+  jobId: string,
+  filename: string
+): { deleted: boolean; clips?: VideoClipItem[]; error?: string } {
+  const job = getJob(jobId);
+  if (!job) {
+    return { deleted: false, error: 'Extraction job not found or expired.' };
+  }
+  if (!isValidClipFilename(filename)) {
+    return { deleted: false, error: 'Invalid video clip filename.' };
+  }
+  scheduleCleanup(job);
+
+  const currentClips = job.latestEvent.clips ?? [];
+  const { removed, clips: nextClips } = removeClipByFilename(currentClips, filename);
+  if (!removed) {
+    return { deleted: false, error: 'Video clip not found.' };
+  }
+
+  const candidate = assertSafePath(job.clipsDir, path.join(job.clipsDir, filename));
+  try {
+    fs.rmSync(candidate, { force: true });
+  } catch {
+    // Ignore file removal error if already missing
+  }
+
+  job.latestEvent = {
+    ...job.latestEvent,
+    clips: nextClips,
+  };
+
+  return {
+    deleted: true,
+    clips: nextClips,
+  };
 }
 
 function resolveOrderedScenes(

@@ -7,9 +7,11 @@ import {
   FileArchive,
   FileText,
   GripVertical,
+  Loader2,
   Maximize2,
   RotateCcw,
   Search,
+  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -26,6 +28,7 @@ interface SceneGalleryProps {
   scenes: ExtractedScene[];
   onPreviewScene: (sceneId: string) => void;
   onReorderScenes: (nextScenes: ExtractedScene[]) => void;
+  onDeleteScene: (scene: ExtractedScene) => Promise<void>;
   onSyncOrderToMotion?: (orderedScenes: ExtractedScene[]) => void;
 }
 
@@ -41,6 +44,7 @@ export function SceneGallery({
   scenes,
   onPreviewScene,
   onReorderScenes,
+  onDeleteScene,
   onSyncOrderToMotion,
 }: SceneGalleryProps) {
   const [keywordQuery, setKeywordQuery] = useState('');
@@ -48,6 +52,8 @@ export function SceneGallery({
   const [maxTimeInput, setMaxTimeInput] = useState('');
   const [draggedSceneId, setDraggedSceneId] = useState<string | null>(null);
   const [dragOverSceneId, setDragOverSceneId] = useState<string | null>(null);
+  const [deletingFilename, setDeletingFilename] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const minTimeSec = useMemo(() => parseTimestampInputSec(minTimeInput), [minTimeInput]);
   const maxTimeSec = useMemo(() => parseTimestampInputSec(maxTimeInput), [maxTimeInput]);
@@ -132,6 +138,21 @@ export function SceneGallery({
     onReorderScenes(sorted);
   };
 
+  const handleDeleteClick = async (scene: ExtractedScene) => {
+    if (deletingFilename) return;
+    setDeleteError(null);
+    setDeletingFilename(scene.filename);
+    try {
+      await onDeleteScene(scene);
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : 'Unable to delete scene image.'
+      );
+    } finally {
+      setDeletingFilename(null);
+    }
+  };
+
   return (
     <section id="scene-gallery" className="scroll-mt-20 space-y-5">
       {/* Summary & Batch Export Toolbar */}
@@ -166,24 +187,53 @@ export function SceneGallery({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <a
-              href={zipHref}
-              download
-              className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-            >
-              <FileArchive className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Download ZIP
-            </a>
-            <a
-              href={pdfHref}
-              download
-              className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-            >
-              <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Export PDF
-            </a>
+            {scenes.length > 0 ? (
+              <>
+                <a
+                  href={zipHref}
+                  download
+                  className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                >
+                  <FileArchive className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Download ZIP
+                </a>
+                <a
+                  href={pdfHref}
+                  download
+                  className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                >
+                  <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Export PDF
+                </a>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled
+                  className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-400 cursor-not-allowed whitespace-nowrap"
+                >
+                  <FileArchive className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Download ZIP
+                </button>
+                <button
+                  type="button"
+                  disabled
+                  className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-2 text-xs font-semibold text-slate-500 cursor-not-allowed whitespace-nowrap"
+                >
+                  <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Export PDF
+                </button>
+              </>
+            )}
           </div>
         </div>
+
+        {deleteError && (
+          <p className="text-xs font-medium text-red-700" role="alert">
+            {deleteError}
+          </p>
+        )}
 
         {/* Filter Bar */}
         <div className="border-t border-slate-100 pt-4 space-y-3">
@@ -306,8 +356,20 @@ export function SceneGallery({
         </div>
       </div>
 
-      {/* Empty Filter State */}
-      {visibleScenes.length === 0 ? (
+      {/* Empty State (all deleted vs. filtered) */}
+      {scenes.length === 0 ? (
+        <div
+          data-testid="empty-scenes-state"
+          className="rounded-2xl border border-slate-200 bg-white p-10 text-center"
+        >
+          <p className="text-sm font-semibold text-slate-950">
+            All extracted images were removed
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Run a new extraction on the left to capture scenes again, or switch to Video Clipper to manage clips.
+          </p>
+        </div>
+      ) : visibleScenes.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
           <p className="text-sm font-semibold text-slate-950">
             No scenes match the current filters
@@ -426,6 +488,20 @@ export function SceneGallery({
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
+                    <button
+                      type="button"
+                      disabled={deletingFilename === scene.filename}
+                      onClick={() => void handleDeleteClick(scene)}
+                      aria-label={`Delete scene ${masterIdx + 1}`}
+                      title="Remove image from session and batch downloads"
+                      className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+                    >
+                      {deletingFilename === scene.filename ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </button>
                   </div>
                 </div>
               </article>

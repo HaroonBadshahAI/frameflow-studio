@@ -1,12 +1,23 @@
 import { motion, useScroll, useSpring } from 'motion/react';
-import { ArrowDown, RotateCcw } from 'lucide-react';
+import { ArrowRight, RotateCcw } from 'lucide-react';
+
+export type StudioTab = 'motion' | 'gallery' | 'clipper';
 
 interface TopBarProps {
+  activeView: 'landing' | 'studio';
   hasSession: boolean;
-  onReset: () => void;
+  onGoLanding: () => void;
+  onGoStudio: (tab?: StudioTab) => void;
+  onResetSession: () => void;
 }
 
-export function TopBar({ hasSession, onReset }: TopBarProps) {
+export function TopBar({
+  activeView,
+  hasSession,
+  onGoLanding,
+  onGoStudio,
+  onResetSession,
+}: TopBarProps) {
   const { scrollYProgress } = useScroll();
   const smoothProgress = useSpring(scrollYProgress, {
     stiffness: 240,
@@ -19,43 +30,20 @@ export function TopBar({ hasSession, onReset }: TopBarProps) {
       <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
         <a
           href="/"
+          onClick={(e) => {
+            e.preventDefault();
+            onGoLanding();
+          }}
           className="text-base font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0"
         >
           Scene Extractor
         </a>
 
         <nav
-          aria-label="Primary sections"
+          aria-label="Primary navigation"
           className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600"
         >
-          {hasSession ? (
-            <>
-              <a
-                href="#source-panel"
-                className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
-              >
-                Source
-              </a>
-              <a
-                href="#motion-video"
-                className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
-              >
-                Motion
-              </a>
-              <a
-                href="#scene-gallery"
-                className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
-              >
-                Scenes
-              </a>
-              <a
-                href="#video-clipper"
-                className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
-              >
-                Clips
-              </a>
-            </>
-          ) : (
+          {activeView === 'landing' ? (
             <>
               <a
                 href="#workflow-showcase"
@@ -67,52 +55,106 @@ export function TopBar({ hasSession, onReset }: TopBarProps) {
                 href="#capabilities"
                 className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
               >
-                Capabilities
+                Features
               </a>
               <a
                 href="#technical-specs"
                 className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
               >
-                Architecture
+                Specs
               </a>
               <a
-                href="#studio-workspace"
+                href="/studio"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onGoStudio();
+                }}
                 className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
               >
                 Studio
               </a>
             </>
+          ) : (
+            <>
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onGoLanding();
+                }}
+                className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
+              >
+                Overview
+              </a>
+              <button
+                type="button"
+                onClick={() => onGoStudio('motion')}
+                className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
+              >
+                Motion Studio
+              </button>
+              <button
+                type="button"
+                onClick={() => onGoStudio('gallery')}
+                className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
+              >
+                Scene Gallery
+              </button>
+              <button
+                type="button"
+                onClick={() => onGoStudio('clipper')}
+                className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
+              >
+                Video Clipper
+              </button>
+            </>
           )}
         </nav>
 
         <div className="flex items-center shrink-0">
-          {hasSession ? (
+          {activeView === 'landing' ? (
+            <a
+              href="/studio"
+              onClick={(e) => {
+                e.preventDefault();
+                onGoStudio();
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            >
+              Launch Studio
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          ) : hasSession ? (
             <button
               type="button"
-              onClick={onReset}
+              onClick={onResetSession}
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              New Extraction
+              New Project
             </button>
           ) : (
             <a
-              href="#studio-workspace"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-slate-950 px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                onGoLanding();
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
-              Open Studio
-              <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+              Back to Home
             </a>
           )}
         </div>
       </div>
 
-      {/* Subtle scroll progress hairline */}
-      <motion.div
-        aria-hidden="true"
-        style={{ scaleX: smoothProgress, transformOrigin: '0% 50%' }}
-        className="h-[2px] w-full bg-blue-600"
-      />
+      {activeView === 'landing' && (
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX: smoothProgress, transformOrigin: '0% 50%' }}
+          className="h-[2px] w-full bg-blue-600"
+        />
+      )}
     </header>
   );
 }

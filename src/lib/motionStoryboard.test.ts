@@ -93,3 +93,56 @@ test('selectMotionKeyScenes preserves chronological endpoints and caps long extr
     assert.ok(picked[i].id > picked[i - 1].id);
   }
 });
+
+import { computeRemotionTimeline } from './motionTimeline';
+
+test('computeRemotionTimeline sums sequence durations minus overlaps accurately', () => {
+  const grid = new Float32Array(48).fill(0.2);
+  const scenes = buildMotionStoryboard([
+    {
+      sceneId: 's1',
+      sceneIndex: 1,
+      filename: 'scene_001.png',
+      timestampFormatted: '00:00',
+      changeReason: 'Initial view',
+      technicalScore: 80,
+      meanLuma: 120,
+      uiStructureScore: 0.7,
+      gridMeans: grid,
+      rawOcrText: 'Dashboard Overview',
+    },
+    {
+      sceneId: 's2',
+      sceneIndex: 2,
+      filename: 'scene_002.png',
+      timestampFormatted: '00:04',
+      changeReason: 'Modal opened',
+      technicalScore: 85,
+      meanLuma: 110,
+      uiStructureScore: 0.72,
+      gridMeans: grid,
+      prevGridMeans: grid,
+      rawOcrText: 'API Settings Panel',
+    },
+  ]);
+
+  const normal = computeRemotionTimeline(scenes, {
+    transitionDurationSec: 0.45,
+    playbackSpeed: 1,
+    captionStyle: 'lower_third',
+    frameStyle: 'browser_frame',
+    showCursorFocus: true,
+  });
+  const fast = computeRemotionTimeline(scenes, {
+    transitionDurationSec: 0.45,
+    playbackSpeed: 2,
+    captionStyle: 'kinetic_highlight',
+    frameStyle: 'studio_tilt',
+    showCursorFocus: false,
+  });
+
+  assert.equal(normal.slots.length, 2);
+  assert.ok(normal.slots[1].fromFrame > normal.slots[0].fromFrame);
+  assert.ok(normal.outroFrom > normal.slots[1].fromFrame);
+  assert.ok(fast.totalFrames < normal.totalFrames);
+});
