@@ -3,7 +3,7 @@ import type {
   MotionScenePlan,
   SceneRole,
   TransitionPreset,
-} from '../types/extraction';
+} from '../types/extraction.ts';
 
 export interface FocusRegion {
   focusX: number;

@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import {
   applyAspectPresetToRect,
   buildCanvasFilterString,
+  buildTrimExportFilename,
   clampNormalizedRect,
   clampVideoTrimRange,
   DEFAULT_IMAGE_ADJUSTMENTS,
   formatTrimTimeInput,
   FULL_NORMALIZED_RECT,
+  HttpStatusError,
   isFullCropRect,
+  isRecoverableFetchFailure,
   parseTrimTimeInput,
   resolveDisplayVideoDimensions,
   toPixelCropRect,
@@ -71,5 +74,37 @@ test('formatTrimTimeInput and parseTrimTimeInput roundtrip seconds and MM:SS.s',
   assert.equal(parseTrimTimeInput('01:02:03.5'), 3723.5);
   assert.equal(parseTrimTimeInput('99:99'), null);
   assert.equal(parseTrimTimeInput('abc'), null);
+});
+
+test('isRecoverableFetchFailure detects TypeError, network messages, and gateway HTTP codes', () => {
+  assert.equal(isRecoverableFetchFailure(new TypeError('Failed to fetch')), true);
+  assert.equal(isRecoverableFetchFailure(new Error('NetworkError when attempting to fetch resource.')), true);
+  assert.equal(isRecoverableFetchFailure(new HttpStatusError(502, 'Bad Gateway')), true);
+  assert.equal(isRecoverableFetchFailure(new HttpStatusError(404, 'Not found')), true);
+  assert.equal(isRecoverableFetchFailure(new HttpStatusError(400, 'Invalid crop box')), false);
+  assert.equal(isRecoverableFetchFailure(new Error('FFmpeg exited with code 1')), false);
+});
+
+test('buildTrimExportFilename formats trimmed and cropped filenames safely', () => {
+  assert.equal(
+    buildTrimExportFilename('My Demo Video.mp4', {
+      trimApplied: true,
+      cropApplied: false,
+      width: 1280,
+      height: 720,
+      ext: 'mp4',
+    }),
+    'My_Demo_Video_trimmed.mp4'
+  );
+  assert.equal(
+    buildTrimExportFilename('clip.mov', {
+      trimApplied: true,
+      cropApplied: true,
+      width: 640,
+      height: 480,
+      ext: 'webm',
+    }),
+    'clip_trimmed_cropped_640x480.webm'
+  );
 });
 

@@ -1089,6 +1089,10 @@ export function appendUploadChunk(
   if (!session) {
     return { ok: false, error: 'Upload session not found or expired.' };
   }
+  if (chunkIndex === session.nextIndex - 1 && chunkIndex >= 0) {
+    // Idempotent retry of the last chunk if the network dropped before the client read the 200 OK
+    return { ok: true, receivedBytes: session.receivedBytes };
+  }
   if (chunkIndex !== session.nextIndex) {
     return { ok: false, error: 'Out-of-order upload chunk received.' };
   }

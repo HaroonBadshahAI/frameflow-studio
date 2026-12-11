@@ -3,8 +3,8 @@ import type {
   MotionScenePlan,
   VideoClipItem,
   VideoClipRange,
-} from '../types/extraction';
-import { formatTimestamp } from './youtube';
+} from '../types/extraction.ts';
+import { formatTimestamp } from './youtube.ts';
 
 export function removeSceneByFilename(
   scenes: ExtractedScene[],

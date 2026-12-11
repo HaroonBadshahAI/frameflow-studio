@@ -279,7 +279,7 @@ export default function App() {
     file: File,
     signal: AbortSignal
   ): Promise<{ jobId?: string; error?: ExtractionErrorInfo }> => {
-    const CHUNK_SIZE = 4 * 1024 * 1024;
+    const CHUNK_SIZE = 2 * 1024 * 1024;
 
     if (file.size <= CHUNK_SIZE) {
       const formData = new FormData();
@@ -330,7 +330,7 @@ export default function App() {
       const chunkRes = await fetch(
         `/api/extract/upload/${uploadId}/chunk?index=${index}`,
         {
-          method: 'PUT',
+          method: 'POST',
           headers: { 'Content-Type': 'application/octet-stream' },
           body: chunkBlob,
           signal,

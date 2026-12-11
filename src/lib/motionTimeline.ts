@@ -1,4 +1,4 @@
-import type { MotionGlobalSettings, MotionScenePlan } from '../types/extraction';
+import type { MotionGlobalSettings, MotionScenePlan } from '../types/extraction.ts';
 
 export interface ComputedSceneSlot {
   scene: MotionScenePlan;

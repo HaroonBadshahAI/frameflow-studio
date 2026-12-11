@@ -1,5 +1,7 @@
 import { execFile } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 import { promisify } from 'node:util';
 import {
   clampNormalizedRect,
@@ -99,19 +101,14 @@ function buildFfmpegCropArgs(params: {
   includeAudio: boolean;
 }): string[] {
   const { inputPath, outputPath, startSec, trimDuration, vf, includeAudio } = params;
-  const preSeek = startSec > 2 ? startSec - 2 : 0;
-  const postSeek = startSec - preSeek;
 
   const args: string[] = ['-v', 'error', '-y'];
-  if (preSeek > 0.05) {
-    args.push('-ss', preSeek.toFixed(3));
+  if (startSec > 0.005) {
+    args.push('-ss', startSec.toFixed(3));
   }
-  args.push('-i', inputPath);
-  if (postSeek > 0.005) {
-    args.push('-ss', postSeek.toFixed(3));
-  }
-
   args.push(
+    '-i',
+    inputPath,
     '-t',
     trimDuration.toFixed(3),
     '-vf',
@@ -193,6 +190,118 @@ export async function cropAndTrimVideoFile(
     durationSec: trimDuration,
     fileSizeBytes: stat.size,
   };
+}
+
+export interface AsyncCropJobRecord {
+  cropJobId: string;
+  status: 'processing' | 'ready' | 'failed';
+  outputPath: string;
+  filename: string;
+  width?: number;
+  height?: number;
+  durationSec?: number;
+  fileSizeBytes?: number;
+  error?: string;
+  cleanupTimer?: NodeJS.Timeout;
+  cleanupAll: () => void;
+}
+
+const CROP_JOB_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const asyncCropJobs = new Map<string, AsyncCropJobRecord>();
+
+export function buildSafeOutputFilename(
+  originalName: string,
+  width: number,
+  height: number,
+  cropRect: NormalizedRect
+): string {
+  const baseName =
+    path
+      .basename(originalName || 'video.mp4', path.extname(originalName || 'video.mp4'))
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 48) || 'video';
+  const suffix = isFullCropRect(cropRect) ? '_trimmed' : `_cropped_${width}x${height}`;
+  return `${baseName}${suffix}.mp4`;
+}
+
+export function startAsyncCropJob(params: {
+  inputPath: string;
+  outputPath: string;
+  originalName: string;
+  cropRect: NormalizedRect;
+  startSec: number;
+  endSec: number;
+  cleanupAll: () => void;
+}): AsyncCropJobRecord {
+  const cropJobId = crypto.randomUUID();
+  const record: AsyncCropJobRecord = {
+    cropJobId,
+    status: 'processing',
+    outputPath: params.outputPath,
+    filename: 'trimmed_video.mp4',
+    cleanupAll: params.cleanupAll,
+  };
+
+  asyncCropJobs.set(cropJobId, record);
+
+  const scheduleEviction = (delayMs: number) => {
+    if (record.cleanupTimer) clearTimeout(record.cleanupTimer);
+    record.cleanupTimer = setTimeout(() => {
+      asyncCropJobs.delete(cropJobId);
+      record.cleanupAll();
+    }, delayMs);
+    record.cleanupTimer.unref();
+  };
+
+  void (async () => {
+    try {
+      const result = await cropAndTrimVideoFile({
+        inputPath: params.inputPath,
+        outputPath: params.outputPath,
+        cropRect: params.cropRect,
+        startSec: params.startSec,
+        endSec: params.endSec,
+      });
+      // Remove source upload file once output MP4 is generated; keep output for download
+      try {
+        if (params.inputPath !== params.outputPath) {
+          fs.rmSync(params.inputPath, { force: true });
+        }
+      } catch {
+        // Ignore
+      }
+      record.status = 'ready';
+      record.width = result.width;
+      record.height = result.height;
+      record.durationSec = result.durationSec;
+      record.fileSizeBytes = result.fileSizeBytes;
+      record.filename = buildSafeOutputFilename(
+        params.originalName,
+        result.width,
+        result.height,
+        params.cropRect
+      );
+      scheduleEviction(10 * 60 * 1000);
+    } catch (err) {
+      record.status = 'failed';
+      record.error =
+        err instanceof Error ? err.message : 'Unable to trim or crop video with FFmpeg.';
+      try {
+        params.cleanupAll();
+      } catch {
+        // Ignore
+      }
+      scheduleEviction(2 * 60 * 1000);
+    }
+  })();
+
+  return record;
+}
+
+export function getAsyncCropJob(cropJobId: string): AsyncCropJobRecord | undefined {
+  if (!CROP_JOB_UUID_REGEX.test(cropJobId)) return undefined;
+  return asyncCropJobs.get(cropJobId);
 }
 
 export interface ExtractedEmbeddedSubtitle {

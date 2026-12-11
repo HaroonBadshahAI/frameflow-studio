@@ -31,6 +31,8 @@ import {
 import {
   cropAndTrimVideoFile,
   extractEmbeddedSubtitles,
+  getAsyncCropJob,
+  startAsyncCropJob,
 } from './src/server/videoCropper.ts';
 import type {
   CameraMotionPreset,
@@ -330,27 +332,34 @@ async function startServer(): Promise<void> {
     res.status(201).json({ uploadId });
   });
 
+  const handleChunkUpload: express.RequestHandler = (req, res) => {
+    const chunkIndex = Number(req.query.index);
+    if (!Number.isInteger(chunkIndex) || chunkIndex < 0) {
+      res.status(400).json({ error: 'Invalid chunk index.' });
+      return;
+    }
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      res.status(400).json({ error: 'Empty chunk payload.' });
+      return;
+    }
+
+    const result = appendUploadChunk(req.params.uploadId, chunkIndex, req.body);
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    res.json({ ok: true, receivedBytes: result.receivedBytes });
+  };
+
   app.put(
     '/api/extract/upload/:uploadId/chunk',
-    express.raw({ type: 'application/octet-stream', limit: '8mb' }),
-    (req, res) => {
-      const chunkIndex = Number(req.query.index);
-      if (!Number.isInteger(chunkIndex) || chunkIndex < 0) {
-        res.status(400).json({ error: 'Invalid chunk index.' });
-        return;
-      }
-      if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
-        res.status(400).json({ error: 'Empty chunk payload.' });
-        return;
-      }
-
-      const result = appendUploadChunk(req.params.uploadId, chunkIndex, req.body);
-      if (!result.ok) {
-        res.status(400).json({ error: result.error });
-        return;
-      }
-      res.json({ ok: true, receivedBytes: result.receivedBytes });
-    }
+    express.raw({ type: 'application/octet-stream', limit: '10mb' }),
+    handleChunkUpload
+  );
+  app.post(
+    '/api/extract/upload/:uploadId/chunk',
+    express.raw({ type: 'application/octet-stream', limit: '10mb' }),
+    handleChunkUpload
   );
 
   app.post('/api/extract/upload/:uploadId/complete', (req, res) => {
@@ -772,6 +781,130 @@ async function startServer(): Promise<void> {
             : 'Unable to trim or crop video with FFmpeg.',
       });
     }
+  });
+
+  app.post('/api/video/crop/jobs/start', (req, res) => {
+    upload.single('video')(req, res, (err) => {
+      if (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Upload failed.' });
+        return;
+      }
+      if (!req.file) {
+        res.status(400).json({ error: 'No video file was provided for trimming/cropping.' });
+        return;
+      }
+
+      const inputPath = req.file.path;
+      const outputPath = `${inputPath}_cropped.mp4`;
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const record = startAsyncCropJob({
+        inputPath,
+        outputPath,
+        originalName: req.file.originalname || 'video.mp4',
+        cropRect: {
+          x: Number(body.cropX ?? 0),
+          y: Number(body.cropY ?? 0),
+          width: Number(body.cropW ?? 1),
+          height: Number(body.cropH ?? 1),
+        },
+        startSec: Number(body.startSec ?? 0),
+        endSec: Number(body.endSec ?? 999999),
+        cleanupAll: () => {
+          try {
+            fs.rmSync(inputPath, { force: true });
+          } catch {
+            // Ignore
+          }
+          try {
+            fs.rmSync(outputPath, { force: true });
+          } catch {
+            // Ignore
+          }
+        },
+      });
+
+      res.status(202).json({ cropJobId: record.cropJobId });
+    });
+  });
+
+  app.post('/api/video/crop/jobs/chunked/:uploadId', (req, res) => {
+    const taken = takeChunkedUploadFile(req.params.uploadId);
+    if (taken.error || !taken.filePath || !taken.jobDir) {
+      res.status(400).json({ error: taken.error ?? 'Uploaded video session not found.' });
+      return;
+    }
+
+    const inputPath = taken.filePath;
+    const jobDir = taken.jobDir;
+    const outputPath = path.join(jobDir, 'cropped_output.mp4');
+    const body = (req.body ?? {}) as Record<string, unknown>;
+
+    const record = startAsyncCropJob({
+      inputPath,
+      outputPath,
+      originalName: taken.originalName || 'video.mp4',
+      cropRect: {
+        x: Number(body.cropX ?? 0),
+        y: Number(body.cropY ?? 0),
+        width: Number(body.cropW ?? 1),
+        height: Number(body.cropH ?? 1),
+      },
+      startSec: Number(body.startSec ?? 0),
+      endSec: Number(body.endSec ?? 999999),
+      cleanupAll: () => {
+        try {
+          fs.rmSync(jobDir, { recursive: true, force: true });
+        } catch {
+          // Ignore
+        }
+      },
+    });
+
+    res.status(202).json({ cropJobId: record.cropJobId });
+  });
+
+  app.get('/api/video/crop/jobs/:cropJobId', (req, res) => {
+    const job = getAsyncCropJob(req.params.cropJobId);
+    if (!job) {
+      res.status(404).json({ error: 'Trim/crop export job not found or expired.' });
+      return;
+    }
+    res.json({
+      cropJobId: job.cropJobId,
+      status: job.status,
+      width: job.width,
+      height: job.height,
+      durationSec: job.durationSec,
+      fileSizeBytes: job.fileSizeBytes,
+      filename: job.filename,
+      error: job.error,
+    });
+  });
+
+  app.get('/api/video/crop/jobs/:cropJobId/file', (req, res) => {
+    const job = getAsyncCropJob(req.params.cropJobId);
+    if (!job) {
+      res.status(404).json({ error: 'Trim/crop export job not found or expired.' });
+      return;
+    }
+    if (job.status === 'failed') {
+      res.status(500).json({ error: job.error || 'Trim/crop export failed.' });
+      return;
+    }
+    if (job.status !== 'ready' || !fs.existsSync(job.outputPath)) {
+      res.status(409).json({ error: 'Trim/crop export is not ready yet.' });
+      return;
+    }
+
+    res.setHeader('Content-Type', 'video/mp4');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${job.filename}"`
+    );
+    if (job.width) res.setHeader('X-Cropped-Width', String(job.width));
+    if (job.height) res.setHeader('X-Cropped-Height', String(job.height));
+    if (job.durationSec) res.setHeader('X-Cropped-Duration', String(job.durationSec));
+    res.sendFile(job.outputPath);
   });
 
   app.post('/api/video/subtitles', (req, res) => {

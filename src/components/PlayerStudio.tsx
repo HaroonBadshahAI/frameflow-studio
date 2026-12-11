@@ -35,11 +35,14 @@ import {
 } from 'lucide-react';
 import {
   applyAspectPresetToRect,
+  buildTrimExportFilename,
   clampNormalizedRect,
   clampVideoTrimRange,
   formatTrimTimeInput,
   FULL_NORMALIZED_RECT,
+  HttpStatusError,
   isFullCropRect,
+  isRecoverableFetchFailure,
   parseTrimTimeInput,
   toPixelCropRect,
   type CropAspectPreset,
@@ -95,6 +98,7 @@ export function PlayerStudio({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const subtitleInputRef = useRef<HTMLInputElement | null>(null);
+  const subtitleProbeAbortRef = useRef<AbortController | null>(null);
 
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
@@ -210,34 +214,41 @@ export function PlayerStudio({
       return null;
     });
 
-    // Silently probe embedded container subtitles (MKV/MP4 soft subs)
+    // Silently probe embedded container subtitles only for small files (<= 4 MB)
+    // so large uploads never hit proxy limits or stall trim/save requests.
     const controller = new AbortController();
-    const form = new FormData();
-    form.append('video', videoFile);
-    void fetch('/api/video/subtitles', {
-      method: 'POST',
-      body: form,
-      signal: controller.signal,
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((payload: { tracks?: Array<{ id: string; label: string; language: string; cues: SubtitleCue[] }> } | null) => {
-        if (!payload?.tracks || payload.tracks.length === 0) return;
-        const embedded: SubtitleTrack[] = payload.tracks.map((t) => ({
-          id: t.id,
-          label: `${t.label} (${t.language})`,
-          language: t.language,
-          source: 'embedded',
-          cues: t.cues,
-        }));
-        setSubtitleTracks((prev) => [...prev, ...embedded]);
-        setActiveTrackId((prev) => prev ?? embedded[0].id);
+    subtitleProbeAbortRef.current = controller;
+    if (videoFile.size <= 4 * 1024 * 1024) {
+      const form = new FormData();
+      form.append('video', videoFile);
+      void fetch('/api/video/subtitles', {
+        method: 'POST',
+        body: form,
+        signal: controller.signal,
       })
-      .catch(() => {
-        // Embedded probe is best-effort
-      });
+        .then((r) => (r.ok ? r.json() : null))
+        .then((payload: { tracks?: Array<{ id: string; label: string; language: string; cues: SubtitleCue[] }> } | null) => {
+          if (!payload?.tracks || payload.tracks.length === 0) return;
+          const embedded: SubtitleTrack[] = payload.tracks.map((t) => ({
+            id: t.id,
+            label: `${t.label} (${t.language})`,
+            language: t.language,
+            source: 'embedded',
+            cues: t.cues,
+          }));
+          setSubtitleTracks((prev) => [...prev, ...embedded]);
+          setActiveTrackId((prev) => prev ?? embedded[0].id);
+        })
+        .catch(() => {
+          // Embedded probe is best-effort
+        });
+    }
 
     return () => {
       controller.abort();
+      if (subtitleProbeAbortRef.current === controller) {
+        subtitleProbeAbortRef.current = null;
+      }
       URL.revokeObjectURL(nextUrl);
     };
   }, [videoFile]);
@@ -689,6 +700,10 @@ export function PlayerStudio({
     hiddenVid.preload = 'auto';
 
     await new Promise<void>((resolve, reject) => {
+      if (hiddenVid.readyState >= 2) {
+        resolve();
+        return;
+      }
       hiddenVid.oncanplay = () => resolve();
       hiddenVid.onerror = () => reject(new Error('Could not decode video for browser export.'));
     });
@@ -846,16 +861,16 @@ export function PlayerStudio({
     }
 
     const url = URL.createObjectURL(blob);
-    const baseName = (videoFile?.name || 'video').replace(/\.[^.]+$/, '');
-    const suffix =
-      hasTrimSelection && hasCropSelection
-        ? `_trimmed_cropped_${px.width}x${px.height}`
-        : hasCropSelection
-          ? `_cropped_${px.width}x${px.height}`
-          : '_trimmed';
+    const filename = buildTrimExportFilename(videoFile?.name || 'video', {
+      trimApplied: hasTrimSelection,
+      cropApplied: hasCropSelection,
+      width: px.width,
+      height: px.height,
+      ext: 'webm',
+    });
     return {
       url,
-      filename: `${baseName}${suffix}.webm`,
+      filename,
       width: px.width,
       height: px.height,
       durationSec: Number((trim.endSec - trim.startSec).toFixed(2)),
@@ -864,40 +879,97 @@ export function PlayerStudio({
     };
   };
 
-  const uploadInChunksForCrop = async (
+  const fetchWithRetry = async (
+    url: string,
+    init: RequestInit,
+    maxAttempts = 3
+  ): Promise<Response> => {
+    let lastError: unknown;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const res = await fetch(url, init);
+        if (res.status >= 500 && attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, 400 * attempt));
+          continue;
+        }
+        return res;
+      } catch (err) {
+        lastError = err;
+        if (attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, 400 * attempt));
+          continue;
+        }
+      }
+    }
+    throw lastError instanceof Error ? lastError : new TypeError('Failed to fetch');
+  };
+
+  const parseErrorMessage = async (res: Response, fallback: string): Promise<Error> => {
+    const text = await res.text().catch(() => '');
+    let errMessage = fallback;
+    try {
+      const parsed = JSON.parse(text) as { error?: string | { message?: string } };
+      if (typeof parsed.error === 'string' && parsed.error) {
+        errMessage = parsed.error;
+      } else if (parsed.error && typeof parsed.error === 'object' && parsed.error.message) {
+        errMessage = parsed.error.message;
+      }
+    } catch {
+      if (res.status === 413) {
+        errMessage = 'Upload payload exceeded proxy request limit.';
+      }
+    }
+    return new HttpStatusError(res.status, errMessage);
+  };
+
+  const triggerBrowserDownload = (url: string, filename: string) => {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    window.setTimeout(() => {
+      link.remove();
+    }, 1000);
+  };
+
+  const uploadInChunksForCropJob = async (
     file: File,
     rect: NormalizedRect,
     trim: { startSec: number; endSec: number }
-  ): Promise<Response> => {
-    const initRes = await fetch('/api/extract/upload/init', {
+  ): Promise<string> => {
+    const initRes = await fetchWithRetry('/api/extract/upload/init', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ filename: file.name, totalSize: file.size }),
     });
     if (!initRes.ok) {
-      const errData = (await initRes.json().catch(() => ({}))) as { error?: { message?: string } };
-      throw new Error(errData.error?.message || 'Could not initialize chunked video upload.');
+      throw await parseErrorMessage(initRes, 'Could not initialize chunked video upload.');
     }
     const { uploadId } = (await initRes.json()) as { uploadId: string };
 
-    const chunkSize = 5 * 1024 * 1024;
+    // Keep each chunk <= 2 MB and use POST so reverse proxies/WAFs never reset connections
+    const chunkSize = 2 * 1024 * 1024;
     const totalChunks = Math.ceil(file.size / chunkSize);
     for (let i = 0; i < totalChunks; i++) {
       setCropExportStatus(`Uploading video chunk ${i + 1}/${totalChunks}…`);
       const slice = file.slice(i * chunkSize, Math.min(file.size, (i + 1) * chunkSize));
-      const chunkRes = await fetch(`/api/extract/upload/${uploadId}/chunk?index=${i}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/octet-stream' },
-        body: slice,
-      });
+      const chunkRes = await fetchWithRetry(
+        `/api/extract/upload/${uploadId}/chunk?index=${i}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: slice,
+        }
+      );
       if (!chunkRes.ok) {
-        const errData = (await chunkRes.json().catch(() => ({}))) as { error?: string };
-        throw new Error(errData.error || `Upload failed at chunk ${i + 1}.`);
+        throw await parseErrorMessage(chunkRes, `Upload failed at chunk ${i + 1}.`);
       }
     }
 
-    setCropExportStatus('Trimming & cropping MP4 with FFmpeg…');
-    return fetch(`/api/video/crop/chunked/${uploadId}`, {
+    setCropExportStatus('Trimming & encoding MP4 with FFmpeg…');
+    const startRes = await fetchWithRetry(`/api/video/crop/jobs/chunked/${uploadId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -909,6 +981,141 @@ export function PlayerStudio({
         endSec: trim.endSec,
       }),
     });
+    if (!startRes.ok) {
+      throw await parseErrorMessage(startRes, 'Could not start trim & crop job.');
+    }
+    const { cropJobId } = (await startRes.json()) as { cropJobId: string };
+    return cropJobId;
+  };
+
+  const exportCroppedServerMp4 = async (
+    file: File,
+    rect: NormalizedRect,
+    trim: { startSec: number; endSec: number },
+    pxToExport: { x: number; y: number; width: number; height: number },
+    effectiveDurationSec: number
+  ): Promise<ExportedCroppedVideo> => {
+    let cropJobId: string;
+
+    if (file.size > 2 * 1024 * 1024) {
+      cropJobId = await uploadInChunksForCropJob(file, rect, trim);
+    } else {
+      setCropExportStatus('Trimming & encoding H.264 MP4 with FFmpeg…');
+      const form = new FormData();
+      form.append('video', file);
+      form.append('cropX', String(rect.x));
+      form.append('cropY', String(rect.y));
+      form.append('cropW', String(rect.width));
+      form.append('cropH', String(rect.height));
+      form.append('startSec', String(trim.startSec));
+      form.append('endSec', String(trim.endSec));
+
+      const startRes = await fetchWithRetry('/api/video/crop/jobs/start', {
+        method: 'POST',
+        body: form,
+      });
+      if (!startRes.ok) {
+        throw await parseErrorMessage(startRes, 'Could not start trim & crop job.');
+      }
+      const payload = (await startRes.json()) as { cropJobId: string };
+      cropJobId = payload.cropJobId;
+    }
+
+    // Poll async job status (never holds a single HTTP request open across proxy timeouts)
+    let jobResult: {
+      status: 'processing' | 'ready' | 'failed';
+      width?: number;
+      height?: number;
+      durationSec?: number;
+      filename?: string;
+      error?: string;
+    } | null = null;
+
+    let consecutivePollErrors = 0;
+    const deadlineMs = Date.now() + 180000;
+    while (Date.now() < deadlineMs) {
+      await new Promise((r) => setTimeout(r, 400));
+      try {
+        const statusRes = await fetch(`/api/video/crop/jobs/${cropJobId}`);
+        if (!statusRes.ok) {
+          if (statusRes.status >= 500 && consecutivePollErrors < 4) {
+            consecutivePollErrors++;
+            continue;
+          }
+          throw await parseErrorMessage(statusRes, `Export status failed (${statusRes.status}).`);
+        }
+        consecutivePollErrors = 0;
+        const statusData = (await statusRes.json()) as {
+          status: 'processing' | 'ready' | 'failed';
+          width?: number;
+          height?: number;
+          durationSec?: number;
+          filename?: string;
+          error?: string;
+        };
+        if (statusData.status === 'failed') {
+          throw new Error(statusData.error || 'Unable to trim or crop video with FFmpeg.');
+        }
+        if (statusData.status === 'ready') {
+          jobResult = statusData;
+          break;
+        }
+      } catch (pollErr) {
+        if (pollErr instanceof HttpStatusError && pollErr.status < 500) {
+          throw pollErr;
+        }
+        consecutivePollErrors++;
+        if (consecutivePollErrors >= 5) {
+          throw pollErr;
+        }
+      }
+    }
+
+    if (!jobResult) {
+      throw new HttpStatusError(504, 'Video trim export timed out while encoding.');
+    }
+
+    setCropExportStatus('Downloading trimmed clip…');
+    const fileRes = await fetchWithRetry(`/api/video/crop/jobs/${cropJobId}/file`, {
+      method: 'GET',
+    });
+    if (!fileRes.ok) {
+      throw await parseErrorMessage(fileRes, `Download failed (${fileRes.status}).`);
+    }
+
+    const blob = await fileRes.blob();
+    if (blob.size < 64) {
+      throw new Error('Export returned an empty video file.');
+    }
+
+    const url = URL.createObjectURL(blob);
+    const w = Number(fileRes.headers.get('X-Cropped-Width')) || jobResult.width || pxToExport.width;
+    const h = Number(fileRes.headers.get('X-Cropped-Height')) || jobResult.height || pxToExport.height;
+    const dur =
+      Number(fileRes.headers.get('X-Cropped-Duration')) ||
+      jobResult.durationSec ||
+      Number((trim.endSec - trim.startSec).toFixed(2));
+    const cropApplied = !isFullCropRect(rect);
+    const trimApplied =
+      effectiveDurationSec > 0.5 &&
+      (trim.startSec > 0.05 || trim.endSec < effectiveDurationSec - 0.05);
+    const filename = buildTrimExportFilename(file.name, {
+      trimApplied,
+      cropApplied,
+      width: w,
+      height: h,
+      ext: 'mp4',
+    });
+
+    return {
+      url,
+      filename,
+      width: w,
+      height: h,
+      durationSec: dur,
+      fileSizeBytes: blob.size,
+      engine: 'ffmpeg-mp4',
+    };
   };
 
   const handleExportCroppedVideo = async () => {
@@ -916,7 +1123,16 @@ export function PlayerStudio({
     setCropExportError(null);
     setIsExportingCrop(true);
 
-    const trim = clampVideoTrimRange(trimStartSec, trimEndSec, durationSec || 1, 0.4);
+    // Abort any background subtitle probe so uploads have full connection capacity
+    subtitleProbeAbortRef.current?.abort();
+
+    const vidDur =
+      durationSec > 0.4
+        ? durationSec
+        : Number.isFinite(videoRef.current?.duration) && (videoRef.current?.duration ?? 0) > 0.4
+          ? videoRef.current!.duration
+          : 1;
+    const trim = clampVideoTrimRange(trimStartSec, trimEndSec, vidDur, 0.4);
     const rectToExport = activeCropRect;
     const pxToExport = toPixelCropRect(rectToExport, videoDims.width, videoDims.height, true);
 
@@ -927,71 +1143,23 @@ export function PlayerStudio({
         setCropExportStatus('Preparing browser-side Canvas & WebM export…');
         nextExport = await exportCroppedClientWebm(trim, pxToExport);
       } else {
-        let res: Response;
-        if (videoFile.size > 14 * 1024 * 1024) {
-          res = await uploadInChunksForCrop(videoFile, rectToExport, trim);
-        } else {
-          setCropExportStatus('Trimming & encoding H.264 MP4 with FFmpeg…');
-          const form = new FormData();
-          form.append('video', videoFile);
-          form.append('cropX', String(rectToExport.x));
-          form.append('cropY', String(rectToExport.y));
-          form.append('cropW', String(rectToExport.width));
-          form.append('cropH', String(rectToExport.height));
-          form.append('startSec', String(trim.startSec));
-          form.append('endSec', String(trim.endSec));
-
-          res = await fetch('/api/video/crop', {
-            method: 'POST',
-            body: form,
-          });
-        }
-
-        if (!res.ok) {
-          const text = await res.text();
-          let errMessage = `Server returned ${res.status} while exporting video.`;
-          try {
-            const errPayload = JSON.parse(text) as { error?: string };
-            if (errPayload.error) errMessage = errPayload.error;
-          } catch {
-            if (res.status === 413) {
-              errMessage = 'Video exceeded single-request limit; retrying with smaller chunks is required.';
-            }
+        try {
+          nextExport = await exportCroppedServerMp4(
+            videoFile,
+            rectToExport,
+            trim,
+            pxToExport,
+            vidDur
+          );
+        } catch (serverErr) {
+          // If server/network failed (e.g. Failed to fetch, offline proxy, 502/504),
+          // fall back seamlessly to pure browser-side trimmed/cropped export so save succeeds.
+          if (!isRecoverableFetchFailure(serverErr)) {
+            throw serverErr;
           }
-          throw new Error(errMessage);
+          setCropExportStatus('Server unavailable — saving trimmed clip directly in browser (WebM)…');
+          nextExport = await exportCroppedClientWebm(trim, pxToExport);
         }
-
-        const blob = await res.blob();
-        if (blob.size < 64) {
-          throw new Error('Export returned an empty video file.');
-        }
-
-        const url = URL.createObjectURL(blob);
-        const w = Number(res.headers.get('X-Cropped-Width')) || pxToExport.width;
-        const h = Number(res.headers.get('X-Cropped-Height')) || pxToExport.height;
-        const dur =
-          Number(res.headers.get('X-Cropped-Duration')) ||
-          Number((trim.endSec - trim.startSec).toFixed(2));
-        const baseName = videoFile.name.replace(/\.[^.]+$/, '');
-        const cropApplied = !isFullCropRect(rectToExport);
-        const trimApplied =
-          durationSec > 0.5 && (trim.startSec > 0.05 || trim.endSec < durationSec - 0.05);
-        const suffix =
-          trimApplied && cropApplied
-            ? `_trimmed_cropped_${w}x${h}`
-            : cropApplied
-              ? `_cropped_${w}x${h}`
-              : '_trimmed';
-
-        nextExport = {
-          url,
-          filename: `${baseName}${suffix}.mp4`,
-          width: w,
-          height: h,
-          durationSec: dur,
-          fileSizeBytes: blob.size,
-          engine: 'ffmpeg-mp4',
-        };
       }
 
       setExportedVideo((prev) => {
@@ -999,6 +1167,7 @@ export function PlayerStudio({
         return nextExport;
       });
       setCropExportStatus(null);
+      triggerBrowserDownload(nextExport.url, nextExport.filename);
     } catch (err) {
       setCropExportError(
         err instanceof Error ? err.message : 'Unable to save or export video.'
@@ -1933,6 +2102,9 @@ export function PlayerStudio({
                         : `Full Frame (${videoDims.width}×${videoDims.height} px)`}
                     </span>
                   </div>
+                  <p className="text-xs text-slate-500">
+                    Saves only the selected trim range; your full original video remains loaded in the player.
+                  </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 shrink-0">

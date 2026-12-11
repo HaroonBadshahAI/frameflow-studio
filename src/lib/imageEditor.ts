@@ -214,3 +214,58 @@ export function parseTrimTimeInput(raw: string): number | null {
   return Number((h * 3600 + m * 60 + s).toFixed(2));
 }
 
+export class HttpStatusError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+    this.name = 'HttpStatusError';
+  }
+}
+
+export function isRecoverableFetchFailure(err: unknown): boolean {
+  if (err instanceof HttpStatusError) {
+    return err.status === 404 || err.status === 408 || err.status >= 500;
+  }
+  if (err instanceof TypeError) {
+    return true;
+  }
+  if (err instanceof Error) {
+    const msg = err.message.toLowerCase();
+    return (
+      msg.includes('failed to fetch') ||
+      msg.includes('networkerror') ||
+      msg.includes('load failed') ||
+      msg.includes('network request failed') ||
+      msg.includes('connection reset') ||
+      msg.includes('server unavailable')
+    );
+  }
+  return false;
+}
+
+export function buildTrimExportFilename(
+  originalFilename: string,
+  opts: {
+    trimApplied: boolean;
+    cropApplied: boolean;
+    width: number;
+    height: number;
+    ext: 'mp4' | 'webm';
+  }
+): string {
+  const baseName =
+    originalFilename
+      .replace(/\.[^.]+$/, '')
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 48) || 'video';
+  const suffix =
+    opts.trimApplied && opts.cropApplied
+      ? `_trimmed_cropped_${opts.width}x${opts.height}`
+      : opts.cropApplied
+        ? `_cropped_${opts.width}x${opts.height}`
+        : '_trimmed';
+  return `${baseName}${suffix}.${opts.ext}`;
+}
+
