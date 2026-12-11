@@ -8,6 +8,7 @@ import {
   Link2,
   Monitor,
   MonitorPlay,
+  Play,
   Scissors,
   ShieldCheck,
   Upload,
@@ -29,6 +30,7 @@ import type {
 import { ErrorNotice } from './ErrorNotice';
 import { ExtractorControls } from './ExtractorControls';
 import { MotionStudio } from './MotionStudio';
+import { PlayerStudio } from './PlayerStudio';
 import { ProgressPanel } from './ProgressPanel';
 import { SceneGallery } from './SceneGallery';
 import type { StudioTab } from './TopBar';
@@ -167,77 +169,101 @@ export function StudioWorkspace({
             ) : null}
           </div>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
-            {hasResults
-              ? 'Edit motion scenes, inspect screenshots, or export clips'
-              : isProcessing
-                ? 'Analyzing frames and building your studio workspace'
-                : 'Load a tutorial video to launch extraction and motion tools'}
+            {activeTab === 'player'
+              ? 'Play video, edit frame screenshots, and crop clips in one place'
+              : hasResults
+                ? 'Edit motion scenes, inspect screenshots, or export clips'
+                : isProcessing
+                  ? 'Analyzing frames and building your studio workspace'
+                  : 'Load a tutorial video to launch extraction and motion tools'}
           </h1>
         </div>
 
-        {/* Studio Tool Mode Switcher (when results are loaded) */}
-        {hasResults ? (
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div
-              role="tablist"
-              aria-label="Studio workspace tools"
-              className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+        {/* Always-Accessible Unified Studio Mode Switcher */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div
+            role="tablist"
+            aria-label="Studio workspace tools"
+            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!showAllTools && activeTab === 'player'}
+              onClick={() => {
+                setShowAllTools(false);
+                onTabChange('player');
+              }}
+              className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                !showAllTools && activeTab === 'player'
+                  ? 'bg-slate-950 text-white'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+              }`}
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!showAllTools && activeTab === 'motion'}
-                onClick={() => {
-                  setShowAllTools(false);
-                  onTabChange('motion');
-                }}
-                className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
-                  !showAllTools && activeTab === 'motion'
-                    ? 'bg-slate-950 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
-                }`}
-              >
-                <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />
-                Motion Studio
-              </button>
+              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              Player &amp; Editor
+            </button>
 
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!showAllTools && activeTab === 'gallery'}
-                onClick={() => {
-                  setShowAllTools(false);
-                  onTabChange('gallery');
-                }}
-                className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap tabular-nums ${
-                  !showAllTools && activeTab === 'gallery'
-                    ? 'bg-slate-950 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
-                }`}
-              >
-                <Images className="h-3.5 w-3.5" aria-hidden="true" />
-                Scene Gallery · {scenes.length}
-              </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!showAllTools && activeTab === 'motion'}
+              onClick={() => {
+                setShowAllTools(false);
+                onTabChange('motion');
+              }}
+              className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                !showAllTools && activeTab === 'motion'
+                  ? 'bg-slate-950 text-white'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+              }`}
+            >
+              <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />
+              {hasResults ? 'Motion Studio' : 'Scene Extractor'}
+            </button>
 
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!showAllTools && activeTab === 'clipper'}
-                onClick={() => {
-                  setShowAllTools(false);
-                  onTabChange('clipper');
-                }}
-                className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap tabular-nums ${
-                  !showAllTools && activeTab === 'clipper'
-                    ? 'bg-slate-950 text-white'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
-                }`}
-              >
-                <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
-                Video Clipper{clips.length > 0 ? ` · ${clips.length}` : ''}
-              </button>
-            </div>
+            {hasResults && (
+              <>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!showAllTools && activeTab === 'gallery'}
+                  onClick={() => {
+                    setShowAllTools(false);
+                    onTabChange('gallery');
+                  }}
+                  className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap tabular-nums ${
+                    !showAllTools && activeTab === 'gallery'
+                      ? 'bg-slate-950 text-white'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+                  }`}
+                >
+                  <Images className="h-3.5 w-3.5" aria-hidden="true" />
+                  Scene Gallery · {scenes.length}
+                </button>
 
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!showAllTools && activeTab === 'clipper'}
+                  onClick={() => {
+                    setShowAllTools(false);
+                    onTabChange('clipper');
+                  }}
+                  className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap tabular-nums ${
+                    !showAllTools && activeTab === 'clipper'
+                      ? 'bg-slate-950 text-white'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950'
+                  }`}
+                >
+                  <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
+                  Video Clipper{clips.length > 0 ? ` · ${clips.length}` : ''}
+                </button>
+              </>
+            )}
+          </div>
+
+          {hasResults && (
             <button
               type="button"
               onClick={() => setShowAllTools((prev) => !prev)}
@@ -250,15 +276,27 @@ export function StudioWorkspace({
               <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
               {showAllTools ? 'Focused View' : 'Stack All Tools'}
             </button>
-          </div>
-        ) : (
-          <p className="text-xs text-slate-500 font-mono tabular-nums shrink-0">
-            Local FFmpeg + Remotion · Up to 500 MB · Auto cleanup
-          </p>
-        )}
+          )}
+        </div>
       </div>
 
-      {/* Main Two-Column Creative Workstation */}
+      {/* Full-Width Interactive Video Player & Editor Workspace */}
+      {!showAllTools && activeTab === 'player' ? (
+        <PlayerStudio
+          videoFile={selectedFile}
+          onSelectVideoFile={onFileSelect}
+          onRunSceneExtraction={
+            selectedFile
+              ? () => {
+                  onSourceTypeChange('upload');
+                  onTabChange('motion');
+                  onExtract();
+                }
+              : undefined
+          }
+        />
+      ) : (
+      /* Main Two-Column Creative Extraction Workstation */
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start">
         {/* Left Source & Settings Rail */}
         <div
@@ -543,6 +581,7 @@ export function StudioWorkspace({
           )}
         </div>
       </div>
+      )}
     </main>
   );
 }

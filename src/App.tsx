@@ -31,12 +31,25 @@ const DEFAULT_OPTIONS: ExtractionOptions = {
 
 function resolveInitialView(): 'landing' | 'studio' {
   if (typeof window === 'undefined') return 'landing';
-  return window.location.pathname.startsWith('/studio') ? 'studio' : 'landing';
+  return window.location.pathname.startsWith('/studio') ||
+    window.location.pathname.startsWith('/player')
+    ? 'studio'
+    : 'landing';
+}
+
+function resolveInitialStudioTab(): StudioTab {
+  if (typeof window === 'undefined') return 'player';
+  const params = new URLSearchParams(window.location.search);
+  const tab = params.get('tab');
+  if (tab === 'motion' || tab === 'gallery' || tab === 'clipper' || tab === 'player') {
+    return tab;
+  }
+  return 'player';
 }
 
 export default function App() {
   const [activeView, setActiveView] = useState<'landing' | 'studio'>(resolveInitialView);
-  const [activeStudioTab, setActiveStudioTab] = useState<StudioTab>('motion');
+  const [activeStudioTab, setActiveStudioTab] = useState<StudioTab>(resolveInitialStudioTab);
 
   const [sourceType, setSourceType] = useState<ExtractionSourceType>('youtube');
   const [youtubeUrl, setYoutubeUrl] = useState('');
@@ -137,6 +150,7 @@ export default function App() {
         if (event.scenes && event.scenes.length > 0) {
           setScenes(event.scenes);
         }
+        setActiveStudioTab((prev) => (prev === 'player' ? 'motion' : prev));
         setIsProcessing(false);
         closeProgressStream();
         return true;
@@ -493,7 +507,7 @@ export default function App() {
     setMetadata(undefined);
     setIsProcessing(false);
     setLightboxIndex(null);
-    setActiveStudioTab('motion');
+    setActiveStudioTab('player');
   };
 
   const handleSyncOrderToMotion = (orderedScenes: ExtractedScene[]) => {
@@ -719,6 +733,13 @@ export default function App() {
                   >
                     Public Overview
                   </a>
+                  <button
+                    type="button"
+                    onClick={() => setActiveStudioTab('player')}
+                    className="hover:text-slate-950"
+                  >
+                    Player &amp; Editor
+                  </button>
                   <button
                     type="button"
                     onClick={() => setActiveStudioTab('motion')}

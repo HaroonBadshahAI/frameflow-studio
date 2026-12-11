@@ -162,20 +162,21 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
                 <div className="mt-8 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => onOpenStudio({ sourceMode: 'upload' })}
+                    onClick={() => onOpenStudio({ tab: 'player' })}
                     className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-500 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
                   >
-                    Launch Studio
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    Open Player &amp; Editor
+                    <Play className="h-4 w-4" aria-hidden="true" />
                   </button>
 
-                  <a
-                    href="#workflow-showcase"
+                  <button
+                    type="button"
+                    onClick={() => onOpenStudio({ sourceMode: 'upload', tab: 'motion' })}
                     className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/70 px-5 py-3 text-sm font-semibold text-slate-100 hover:bg-slate-800 hover:border-slate-600 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
                   >
-                    Explore All Features
-                    <Play className="h-4 w-4" aria-hidden="true" />
-                  </a>
+                    Scene Extractor Studio
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
                 </div>
               </div>
 

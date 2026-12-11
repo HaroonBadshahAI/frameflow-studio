@@ -1103,6 +1103,29 @@ export function appendUploadChunk(
   return { ok: true, receivedBytes: session.receivedBytes };
 }
 
+export function takeChunkedUploadFile(uploadId: string): {
+  jobDir?: string;
+  filePath?: string;
+  originalName?: string;
+  error?: string;
+} {
+  if (!isValidJobId(uploadId)) {
+    return { error: 'Invalid upload session ID.' };
+  }
+  const session = chunkedUploads.get(uploadId);
+  if (!session) {
+    return { error: 'Upload session not found or expired.' };
+  }
+  clearTimeout(session.cleanupTimer);
+  chunkedUploads.delete(uploadId);
+  return {
+    jobDir: session.jobDir,
+    filePath: session.filePath,
+    originalName: session.originalName,
+  };
+}
+
+
 export function completeChunkedUpload(
   uploadId: string,
   options: ExtractionOptions

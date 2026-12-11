@@ -24,9 +24,14 @@ import {
   streamScenesPdf,
   streamScenesZip,
   sweepStaleTempDirectories,
+  takeChunkedUploadFile,
   triggerMotionVideoRegeneration,
   triggerVideoClippingJob,
 } from './src/server/extractor.ts';
+import {
+  cropAndTrimVideoFile,
+  extractEmbeddedSubtitles,
+} from './src/server/videoCropper.ts';
 import type {
   CameraMotionPreset,
   CaptionStylePreset,
@@ -627,6 +632,170 @@ async function startServer(): Promise<void> {
   app.delete('/api/jobs/:jobId', (req, res) => {
     const removed = deleteJob(req.params.jobId);
     res.json({ deleted: removed });
+  });
+
+  app.post('/api/video/crop', (req, res) => {
+    upload.single('video')(req, res, async (err) => {
+      if (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Upload failed.' });
+        return;
+      }
+      if (!req.file) {
+        res.status(400).json({ error: 'No video file was provided for cropping.' });
+        return;
+      }
+
+      const inputPath = req.file.path;
+      const outputPath = `${inputPath}_cropped.mp4`;
+      const cleanup = () => {
+        try {
+          fs.rmSync(inputPath, { force: true });
+        } catch {
+          // Ignore
+        }
+        try {
+          fs.rmSync(outputPath, { force: true });
+        } catch {
+          // Ignore
+        }
+      };
+
+      try {
+        const body = (req.body ?? {}) as Record<string, unknown>;
+        const cropRect = {
+          x: Number(body.cropX ?? 0),
+          y: Number(body.cropY ?? 0),
+          width: Number(body.cropW ?? 1),
+          height: Number(body.cropH ?? 1),
+        };
+        const startSec = Number(body.startSec ?? 0);
+        const endSec = Number(body.endSec ?? 999999);
+
+        const result = await cropAndTrimVideoFile({
+          inputPath,
+          outputPath,
+          cropRect,
+          startSec,
+          endSec,
+        });
+
+        const baseName = (path.basename(req.file.originalname, path.extname(req.file.originalname)) || 'video')
+          .replace(/[^a-zA-Z0-9_-]+/g, '_')
+          .replace(/^_+|_+$/g, '')
+          .slice(0, 48) || 'video';
+
+        res.setHeader('Content-Type', 'video/mp4');
+        res.setHeader(
+          'Content-Disposition',
+          `attachment; filename="${baseName}_cropped_${result.width}x${result.height}.mp4"`
+        );
+        res.setHeader('X-Cropped-Width', String(result.width));
+        res.setHeader('X-Cropped-Height', String(result.height));
+        res.setHeader('X-Cropped-Duration', String(result.durationSec));
+        res.sendFile(outputPath, () => {
+          cleanup();
+        });
+      } catch (cropErr) {
+        cleanup();
+        res.status(500).json({
+          error:
+            cropErr instanceof Error
+              ? cropErr.message
+              : 'Unable to crop video with FFmpeg.',
+        });
+      }
+    });
+  });
+
+  app.post('/api/video/crop/chunked/:uploadId', async (req, res) => {
+    const taken = takeChunkedUploadFile(req.params.uploadId);
+    if (taken.error || !taken.filePath || !taken.jobDir) {
+      res.status(400).json({ error: taken.error ?? 'Uploaded video session not found.' });
+      return;
+    }
+
+    const inputPath = taken.filePath;
+    const jobDir = taken.jobDir;
+    const outputPath = path.join(jobDir, 'cropped_output.mp4');
+    const cleanupDir = () => {
+      try {
+        fs.rmSync(jobDir, { recursive: true, force: true });
+      } catch {
+        // Ignore
+      }
+    };
+
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const cropRect = {
+        x: Number(body.cropX ?? 0),
+        y: Number(body.cropY ?? 0),
+        width: Number(body.cropW ?? 1),
+        height: Number(body.cropH ?? 1),
+      };
+      const startSec = Number(body.startSec ?? 0);
+      const endSec = Number(body.endSec ?? 999999);
+
+      const result = await cropAndTrimVideoFile({
+        inputPath,
+        outputPath,
+        cropRect,
+        startSec,
+        endSec,
+      });
+
+      const origName = taken.originalName || 'video.mp4';
+      const baseName =
+        path
+          .basename(origName, path.extname(origName))
+          .replace(/[^a-zA-Z0-9_-]+/g, '_')
+          .replace(/^_+|_+$/g, '')
+          .slice(0, 48) || 'video';
+
+      res.setHeader('Content-Type', 'video/mp4');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${baseName}_cropped_${result.width}x${result.height}.mp4"`
+      );
+      res.setHeader('X-Cropped-Width', String(result.width));
+      res.setHeader('X-Cropped-Height', String(result.height));
+      res.setHeader('X-Cropped-Duration', String(result.durationSec));
+      res.sendFile(outputPath, () => {
+        cleanupDir();
+      });
+    } catch (cropErr) {
+      cleanupDir();
+      res.status(500).json({
+        error:
+          cropErr instanceof Error
+            ? cropErr.message
+            : 'Unable to trim or crop video with FFmpeg.',
+      });
+    }
+  });
+
+  app.post('/api/video/subtitles', (req, res) => {
+    upload.single('video')(req, res, async (err) => {
+      if (err) {
+        res.status(400).json({ tracks: [], error: err instanceof Error ? err.message : 'Upload failed.' });
+        return;
+      }
+      if (!req.file) {
+        res.status(400).json({ tracks: [], error: 'No video file provided.' });
+        return;
+      }
+      const inputPath = req.file.path;
+      try {
+        const tracks = await extractEmbeddedSubtitles(inputPath);
+        res.json({ tracks });
+      } finally {
+        try {
+          fs.rmSync(inputPath, { force: true });
+        } catch {
+          // Ignore
+        }
+      }
+    });
   });
 
   const httpServer = http.createServer(app);

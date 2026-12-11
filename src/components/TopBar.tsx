@@ -1,7 +1,7 @@
 import { motion, useScroll, useSpring } from 'motion/react';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 
-export type StudioTab = 'motion' | 'gallery' | 'clipper';
+export type StudioTab = 'player' | 'motion' | 'gallery' | 'clipper';
 
 interface TopBarProps {
   activeView: 'landing' | 'studio';
@@ -64,14 +64,14 @@ export function TopBar({
                 Specs
               </a>
               <a
-                href="/studio"
+                href="/studio?tab=player"
                 onClick={(e) => {
                   e.preventDefault();
-                  onGoStudio();
+                  onGoStudio('player');
                 }}
                 className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
               >
-                Studio
+                Player &amp; Editor
               </a>
             </>
           ) : (
@@ -86,6 +86,13 @@ export function TopBar({
               >
                 Overview
               </a>
+              <button
+                type="button"
+                onClick={() => onGoStudio('player')}
+                className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
+              >
+                Player &amp; Editor
+              </button>
               <button
                 type="button"
                 onClick={() => onGoStudio('motion')}
