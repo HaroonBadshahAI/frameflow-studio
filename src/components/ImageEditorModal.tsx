@@ -591,14 +591,14 @@ export function ImageEditorModal({
       data-testid="image-editor-modal"
       className="fixed inset-0 z-50 flex flex-col bg-slate-950/90 backdrop-blur-sm p-3 sm:p-5"
     >
-      <div className="mx-auto flex h-full w-full max-w-7xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-white shadow-2xl">
+      <div className="mx-auto flex h-full w-full max-w-7xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-white dark:bg-slate-900 shadow-2xl">
         {/* Editor Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
-            <h2 className="text-base font-bold text-slate-950 truncate">
+            <h2 className="text-base font-bold text-slate-950 dark:text-white truncate">
               Screenshot Image Editor
             </h2>
-            <span className="font-mono text-xs text-slate-500 tabular-nums whitespace-nowrap">
+            <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
               {frame.timestampFormatted} · {imageDims.width}×{imageDims.height}
             </span>
           </div>
@@ -608,7 +608,7 @@ export function ImageEditorModal({
               type="button"
               onClick={handleUndo}
               disabled={history.length === 0}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 whitespace-nowrap"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 whitespace-nowrap"
             >
               <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
               Undo
@@ -616,7 +616,7 @@ export function ImageEditorModal({
             <button
               type="button"
               onClick={handleResetAll}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Reset
@@ -624,9 +624,9 @@ export function ImageEditorModal({
             <button
               type="button"
               onClick={handleSaveToStrip}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-50 whitespace-nowrap"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-1.5 text-xs font-semibold text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap"
             >
-              <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               Apply &amp; Save
             </button>
             <button
@@ -641,7 +641,7 @@ export function ImageEditorModal({
               type="button"
               aria-label="Close image editor"
               onClick={onClose}
-              className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+              className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -859,17 +859,17 @@ export function ImageEditorModal({
           </div>
 
           {/* Right Adjustments & Transform Panel */}
-          <aside className="flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/70 p-4 sm:p-5 overflow-y-auto space-y-6">
+          <aside className="flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 p-4 sm:p-5 overflow-y-auto space-y-6">
             <div className="space-y-6">
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Transform
                 </h3>
                 <div className="mt-2.5 grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={handleRotate90}
-                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700"
                   >
                     <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                     Rotate 90°
@@ -877,7 +877,7 @@ export function ImageEditorModal({
                   <button
                     type="button"
                     onClick={handleFlipHorizontal}
-                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                    className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700"
                   >
                     <FlipHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
                     Flip H
@@ -885,15 +885,15 @@ export function ImageEditorModal({
                 </div>
               </div>
 
-              <div className="space-y-4 border-t border-slate-200 pt-4">
+              <div className="space-y-4 border-t border-slate-200 dark:border-slate-800 pt-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     Color &amp; Tone
                   </h3>
                   <button
                     type="button"
                     onClick={() => setAdjustments(DEFAULT_IMAGE_ADJUSTMENTS)}
-                    className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+                    className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700"
                   >
                     Reset Tone
                   </button>
@@ -901,10 +901,10 @@ export function ImageEditorModal({
 
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <label htmlFor="adj-brightness" className="font-semibold text-slate-800">
+                    <label htmlFor="adj-brightness" className="font-semibold text-slate-800 dark:text-slate-200">
                       Brightness
                     </label>
-                    <span className="font-mono text-slate-600 tabular-nums">
+                    <span className="font-mono text-slate-600 dark:text-slate-400 tabular-nums">
                       {adjustments.brightness}%
                     </span>
                   </div>
@@ -923,10 +923,10 @@ export function ImageEditorModal({
 
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <label htmlFor="adj-contrast" className="font-semibold text-slate-800">
+                    <label htmlFor="adj-contrast" className="font-semibold text-slate-800 dark:text-slate-200">
                       Contrast
                     </label>
-                    <span className="font-mono text-slate-600 tabular-nums">
+                    <span className="font-mono text-slate-600 dark:text-slate-400 tabular-nums">
                       {adjustments.contrast}%
                     </span>
                   </div>
@@ -945,10 +945,10 @@ export function ImageEditorModal({
 
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <label htmlFor="adj-saturation" className="font-semibold text-slate-800">
+                    <label htmlFor="adj-saturation" className="font-semibold text-slate-800 dark:text-slate-200">
                       Saturation
                     </label>
-                    <span className="font-mono text-slate-600 tabular-nums">
+                    <span className="font-mono text-slate-600 dark:text-slate-400 tabular-nums">
                       {adjustments.saturation}%
                     </span>
                   </div>
@@ -967,10 +967,10 @@ export function ImageEditorModal({
 
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <label htmlFor="adj-blur" className="font-semibold text-slate-800">
+                    <label htmlFor="adj-blur" className="font-semibold text-slate-800 dark:text-slate-200">
                       Soft Blur
                     </label>
-                    <span className="font-mono text-slate-600 tabular-nums">
+                    <span className="font-mono text-slate-600 dark:text-slate-400 tabular-nums">
                       {adjustments.blur}px
                     </span>
                   </div>
@@ -990,11 +990,11 @@ export function ImageEditorModal({
               </div>
             </div>
 
-            <div className="border-t border-slate-200 pt-4 space-y-2.5">
-              <span className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+            <div className="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-2.5">
+              <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Download Format
               </span>
-              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-200/70 p-1">
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 p-1">
                 {(['png', 'jpeg'] as const).map((fmt) => (
                   <button
                     key={fmt}
@@ -1002,8 +1002,8 @@ export function ImageEditorModal({
                     onClick={() => setExportFormat(fmt)}
                     className={`min-h-[34px] rounded-lg font-mono text-xs font-semibold uppercase ${
                       exportFormat === fmt
-                        ? 'bg-white text-slate-950 shadow-sm'
-                        : 'text-slate-600 hover:text-slate-950'
+                        ? 'bg-white dark:bg-slate-950 text-slate-950 dark:text-white shadow-sm'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
                     }`}
                   >
                     {fmt}

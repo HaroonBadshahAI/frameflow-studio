@@ -264,17 +264,17 @@ export function MotionStudio({
     return (
       <section
         id="motion-video"
-        className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+        className="scroll-mt-20 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-mono text-[11px] font-semibold text-blue-600">
+            <p className="font-mono text-[11px] font-semibold text-blue-600 dark:text-blue-400">
               Motion Graphics Studio
             </p>
-            <h2 className="mt-1 text-lg font-bold text-slate-950">
+            <h2 className="mt-1 text-lg font-bold text-slate-950 dark:text-white">
               Animate extracted scenes into a guided walkthrough
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
               Preview in real time with Remotion, customize captions and pacing, and render an MP4 with local voice-over.
             </p>
           </div>
@@ -300,7 +300,7 @@ export function MotionStudio({
   return (
     <section
       id="motion-video"
-      className="scroll-mt-20 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+      className="scroll-mt-20 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
     >
       {/* Dark Obsidian Stage Header + Player Frame */}
       <div className="bg-[#0B1120] p-5 sm:p-6 text-white space-y-4">
@@ -477,11 +477,11 @@ export function MotionStudio({
                 <div className="flex items-center justify-between text-xs">
                   <label
                     htmlFor="motion-playback-speed"
-                    className="font-semibold text-slate-900"
+                    className="font-semibold text-slate-900 dark:text-slate-100"
                   >
                     Playback Speed
                   </label>
-                  <span className="font-mono font-semibold text-slate-950 tabular-nums">
+                  <span className="font-mono font-semibold text-slate-950 dark:text-white tabular-nums">
                     {settings.playbackSpeed.toFixed(2).replace(/\.00$/, '')}x
                   </span>
                 </div>
@@ -507,8 +507,8 @@ export function MotionStudio({
                         onClick={() => updateSettings({ playbackSpeed: speed })}
                         className={`min-h-[32px] rounded-lg border px-1.5 py-1 font-mono text-[11px] font-semibold tabular-nums transition-colors ${
                           active
-                            ? 'border-slate-950 bg-slate-950 text-white'
-                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                            ? 'border-slate-950 dark:border-blue-600 bg-slate-950 dark:bg-blue-600 text-white'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
                         }`}
                       >
                         {speed}x
@@ -523,11 +523,11 @@ export function MotionStudio({
                 <div className="flex items-center justify-between text-xs">
                   <label
                     htmlFor="motion-transition-duration"
-                    className="font-semibold text-slate-900"
+                    className="font-semibold text-slate-900 dark:text-slate-100"
                   >
                     Transition Duration
                   </label>
-                  <span className="font-mono font-semibold text-slate-950 tabular-nums">
+                  <span className="font-mono font-semibold text-slate-950 dark:text-white tabular-nums">
                     {settings.transitionDurationSec.toFixed(2)}s
                   </span>
                 </div>
@@ -545,7 +545,7 @@ export function MotionStudio({
                   }
                   className="w-full accent-blue-600 cursor-pointer"
                 />
-                <div className="flex justify-between text-[11px] text-slate-500 font-mono">
+                <div className="flex justify-between text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                   <span>0.20s Snappy</span>
                   <span>0.45s Balanced</span>
                   <span>1.50s Smooth</span>
@@ -554,8 +554,8 @@ export function MotionStudio({
             </div>
 
             {/* Caption Style Selector */}
-            <div className="space-y-2.5 border-t border-slate-100 pt-4">
-              <span className="block text-xs font-semibold text-slate-900">
+            <div className="space-y-2.5 border-t border-slate-100 dark:border-slate-800 pt-4">
+              <span className="block text-xs font-semibold text-slate-900 dark:text-slate-100">
                 Caption Style
               </span>
               <div
@@ -574,18 +574,18 @@ export function MotionStudio({
                       onClick={() => updateSettings({ captionStyle: opt.value })}
                       className={`flex flex-col items-start rounded-xl border p-3 text-left transition-all min-h-[56px] ${
                         selected
-                          ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600'
-                          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                          ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-600'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50/60 dark:hover:bg-slate-800'
                       }`}
                     >
                       <span
                         className={`text-xs font-semibold ${
-                          selected ? 'text-blue-700' : 'text-slate-950'
+                          selected ? 'text-blue-700 dark:text-blue-300' : 'text-slate-950 dark:text-white'
                         }`}
                       >
                         {opt.label}
                       </span>
-                      <span className="mt-0.5 text-[11px] text-slate-500 leading-tight">
+                      <span className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
                         {opt.description}
                       </span>
                     </button>
@@ -595,9 +595,9 @@ export function MotionStudio({
             </div>
 
             {/* Capture Framing & Cursor Focus Controls */}
-            <div className="grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 lg:grid-cols-[1fr_260px] lg:items-end">
+            <div className="grid grid-cols-1 gap-4 border-t border-slate-100 dark:border-slate-800 pt-4 lg:grid-cols-[1fr_260px] lg:items-end">
               <div className="space-y-2">
-                <span className="block text-xs font-semibold text-slate-900">
+                <span className="block text-xs font-semibold text-slate-900 dark:text-slate-100">
                   Capture Framing Style
                 </span>
                 <div
@@ -617,20 +617,20 @@ export function MotionStudio({
                         onClick={() => updateSettings({ frameStyle: opt.value })}
                         className={`flex flex-col items-start rounded-xl border p-2.5 text-left transition-all min-h-[52px] ${
                           selected
-                            ? 'border-slate-950 bg-slate-950 text-white'
-                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                            ? 'border-slate-950 dark:border-blue-600 bg-slate-950 dark:bg-blue-600 text-white'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50/60 dark:hover:bg-slate-800'
                         }`}
                       >
                         <span
                           className={`text-xs font-semibold ${
-                            selected ? 'text-white' : 'text-slate-950'
+                            selected ? 'text-white' : 'text-slate-950 dark:text-white'
                           }`}
                         >
                           {opt.label}
                         </span>
                         <span
                           className={`mt-0.5 text-[11px] leading-tight ${
-                            selected ? 'text-slate-300' : 'text-slate-500'
+                            selected ? 'text-slate-300 dark:text-blue-100' : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           {opt.description}
@@ -641,15 +641,15 @@ export function MotionStudio({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 px-3.5 py-3">
                 <div className="min-w-0">
                   <span
                     id="cursor-focus-label"
-                    className="block text-xs font-semibold text-slate-900"
+                    className="block text-xs font-semibold text-slate-900 dark:text-slate-100"
                   >
                     Animated Cursor &amp; Focus
                   </span>
-                  <span className="block text-[11px] text-slate-500">
+                  <span className="block text-[11px] text-slate-500 dark:text-slate-400">
                     Pointer click &amp; spotlight box
                   </span>
                 </div>
@@ -664,7 +664,7 @@ export function MotionStudio({
                     })
                   }
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                    (settings.showCursorFocus ?? true) ? 'bg-blue-600' : 'bg-slate-300'
+                    (settings.showCursorFocus ?? true) ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
                   }`}
                 >
                   <span
@@ -678,12 +678,12 @@ export function MotionStudio({
           </div>
 
           {/* Drag-and-Drop Motion Timeline Reorder Strip */}
-          <div className="border-t border-slate-100 pt-5 space-y-3">
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-5 space-y-3">
             <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
-              <h3 className="text-xs font-semibold text-slate-900">
+              <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                 Motion Timeline Sequence ({draftScenes.length} steps)
               </h3>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
                 Drag thumbnails or use arrows to reorder
               </span>
             </div>
@@ -709,12 +709,12 @@ export function MotionStudio({
                     onDragOver={(e) => handleTimelineDragOver(e, idx)}
                     onDrop={(e) => handleTimelineDrop(e, idx)}
                     onDragEnd={handleTimelineDragEnd}
-                    className={`w-44 shrink-0 rounded-xl border bg-slate-50/70 p-2 transition-all ${
+                    className={`w-44 shrink-0 rounded-xl border bg-slate-50/70 dark:bg-slate-800/70 p-2 transition-all ${
                       isDragging
                         ? 'opacity-50 border-blue-400 scale-[0.98]'
                         : isDropTarget
                           ? 'border-blue-600 ring-2 ring-blue-600/25'
-                          : 'border-slate-200 hover:border-slate-300'
+                          : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                   >
                     <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-slate-950">
@@ -735,7 +735,7 @@ export function MotionStudio({
 
                     <p
                       title={scene.stepTitle}
-                      className="mt-2 truncate text-xs font-semibold text-slate-950"
+                      className="mt-2 truncate text-xs font-semibold text-slate-950 dark:text-white"
                     >
                       {scene.stepTitle}
                     </p>
@@ -743,7 +743,7 @@ export function MotionStudio({
                     <div className="mt-1.5 flex items-center justify-between gap-1">
                       <span
                         title="Drag to reorder timeline step"
-                        className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-600"
+                        className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                       >
                         <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
@@ -753,7 +753,7 @@ export function MotionStudio({
                           disabled={idx === 0}
                           aria-label={`Move timeline step ${idx + 1} earlier`}
                           onClick={() => moveTimelineScene(idx, idx - 1)}
-                          className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-30"
+                          className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-30"
                         >
                           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -762,7 +762,7 @@ export function MotionStudio({
                           disabled={idx === draftScenes.length - 1}
                           aria-label={`Move timeline step ${idx + 1} later`}
                           onClick={() => moveTimelineScene(idx, idx + 1)}
-                          className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-30"
+                          className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-30"
                         >
                           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -775,13 +775,13 @@ export function MotionStudio({
           </div>
 
           {/* Storyboard Editor & Voice-over Customization */}
-          <div className="border-t border-slate-100 pt-4">
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => setEditorOpen((prev) => !prev)}
                 aria-expanded={editorOpen}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
               >
                 {editorOpen ? (
                   <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -800,10 +800,10 @@ export function MotionStudio({
                   aria-checked={includeVoiceOver}
                   disabled={isProcessing}
                   onClick={() => setIncludeVoiceOver((v) => !v)}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                 >
                   {includeVoiceOver ? (
-                    <Volume2 className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                    <Volume2 className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                   ) : (
                     <VolumeX className="h-4 w-4 text-slate-400" aria-hidden="true" />
                   )}
@@ -829,11 +829,11 @@ export function MotionStudio({
             </div>
 
             {editorOpen && (
-              <div className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
+              <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
                 {draftScenes.map((scene, idx) => (
                   <div key={scene.sceneId} className="py-4 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 font-mono tabular-nums">
-                      <span className="font-semibold text-slate-950">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                      <span className="font-semibold text-slate-950 dark:text-white">
                         Step {String(idx + 1).padStart(2, '0')} · {scene.timestampFormatted}
                       </span>
                       <span className="font-sans">
@@ -843,7 +843,7 @@ export function MotionStudio({
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                           Step Title
                         </label>
                         <input
@@ -853,11 +853,11 @@ export function MotionStudio({
                           onChange={(e) =>
                             updateDraftScene(idx, { stepTitle: e.target.value })
                           }
-                          className="w-full min-h-[40px] rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-950 focus:border-blue-600 focus:outline-none"
+                          className="w-full min-h-[40px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-sm text-slate-950 dark:text-slate-100 focus:border-blue-600 focus:outline-none"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                           Animated Caption
                         </label>
                         <input
@@ -867,14 +867,14 @@ export function MotionStudio({
                           onChange={(e) =>
                             updateDraftScene(idx, { caption: e.target.value })
                           }
-                          className="w-full min-h-[40px] rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-950 focus:border-blue-600 focus:outline-none"
+                          className="w-full min-h-[40px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-sm text-slate-950 dark:text-slate-100 focus:border-blue-600 focus:outline-none"
                         />
                       </div>
                     </div>
 
                     {includeVoiceOver && (
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                           Voice-Over Narration
                         </label>
                         <input
@@ -884,14 +884,14 @@ export function MotionStudio({
                           onChange={(e) =>
                             updateDraftScene(idx, { narrationText: e.target.value })
                           }
-                          className="w-full min-h-[40px] rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-950 focus:border-blue-600 focus:outline-none"
+                          className="w-full min-h-[40px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-sm text-slate-950 dark:text-slate-100 focus:border-blue-600 focus:outline-none"
                         />
                       </div>
                     )}
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                           Camera Motion
                         </label>
                         <select
@@ -901,7 +901,7 @@ export function MotionStudio({
                               cameraMotion: e.target.value as CameraMotionPreset,
                             })
                           }
-                          className="w-full min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-950 focus:border-blue-600 focus:outline-none"
+                          className="w-full min-h-[40px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-sm text-slate-950 dark:text-slate-100 focus:border-blue-600 focus:outline-none"
                         >
                           {CAMERA_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>
@@ -911,7 +911,7 @@ export function MotionStudio({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                           Scene Transition
                         </label>
                         <select
@@ -921,7 +921,7 @@ export function MotionStudio({
                               transition: e.target.value as TransitionPreset,
                             })
                           }
-                          className="w-full min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-950 focus:border-blue-600 focus:outline-none"
+                          className="w-full min-h-[40px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-sm text-slate-950 dark:text-slate-100 focus:border-blue-600 focus:outline-none"
                         >
                           {TRANSITION_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>
@@ -935,8 +935,8 @@ export function MotionStudio({
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 pt-1">
                       <div>
                         <div className="flex items-center justify-between text-xs mb-1">
-                          <span className="font-semibold text-slate-700">Scene Speed</span>
-                          <span className="font-mono text-slate-700 tabular-nums">
+                          <span className="font-semibold text-slate-700 dark:text-slate-300">Scene Speed</span>
+                          <span className="font-mono text-slate-700 dark:text-slate-300 tabular-nums">
                             {(scene.playbackRate ?? 1).toFixed(2).replace(/\.00$/, '')}x
                           </span>
                         </div>
@@ -957,8 +957,8 @@ export function MotionStudio({
 
                       <div>
                         <div className="flex items-center justify-between text-xs mb-1">
-                          <span className="font-semibold text-slate-700">Base Duration</span>
-                          <span className="font-mono text-slate-700 tabular-nums">
+                          <span className="font-semibold text-slate-700 dark:text-slate-300">Base Duration</span>
+                          <span className="font-mono text-slate-700 dark:text-slate-300 tabular-nums">
                             {scene.durationSec.toFixed(1)}s
                           </span>
                         </div>
@@ -979,8 +979,8 @@ export function MotionStudio({
 
                       <div>
                         <div className="flex items-center justify-between text-xs mb-1">
-                          <span className="font-semibold text-slate-700">Transition</span>
-                          <span className="font-mono text-slate-700 tabular-nums">
+                          <span className="font-semibold text-slate-700 dark:text-slate-300">Transition</span>
+                          <span className="font-mono text-slate-700 dark:text-slate-300 tabular-nums">
                             {(
                               scene.transitionDurationSec ?? settings.transitionDurationSec
                             ).toFixed(2)}

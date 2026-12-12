@@ -6,6 +6,7 @@ import { LightboxModal } from './components/LightboxModal';
 import { StudioWorkspace } from './components/StudioWorkspace';
 import { TopBar, type StudioTab } from './components/TopBar';
 import { useTabCapture } from './hooks/useTabCapture';
+import { useTheme } from './hooks/useTheme';
 import { removeMotionScenesBySceneId } from './lib/sceneFilter';
 import { parseYouTubeUrl } from './lib/youtube';
 import type {
@@ -41,13 +42,22 @@ function resolveInitialStudioTab(): StudioTab {
   if (typeof window === 'undefined') return 'player';
   const params = new URLSearchParams(window.location.search);
   const tab = params.get('tab');
-  if (tab === 'motion' || tab === 'gallery' || tab === 'clipper' || tab === 'player') {
+  if (
+    tab === 'motion' ||
+    tab === 'gallery' ||
+    tab === 'clipper' ||
+    tab === 'player' ||
+    tab === 'audio' ||
+    tab === 'transcript' ||
+    tab === 'scraper'
+  ) {
     return tab;
   }
   return 'player';
 }
 
 export default function App() {
+  const { theme, toggleTheme } = useTheme();
   const [activeView, setActiveView] = useState<'landing' | 'studio'>(resolveInitialView);
   const [activeStudioTab, setActiveStudioTab] = useState<StudioTab>(resolveInitialStudioTab);
 
@@ -635,10 +645,12 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-dvh flex flex-col bg-slate-50 text-slate-950">
+      <div className="min-h-dvh flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-950 dark:text-slate-50 transition-colors">
         <TopBar
           activeView={activeView}
           hasSession={hasSession}
+          theme={theme}
+          onToggleTheme={toggleTheme}
           onGoLanding={navigateToLanding}
           onGoStudio={(tab) => navigateToStudio({ tab })}
           onResetSession={handleReset}
@@ -691,23 +703,23 @@ export default function App() {
         )}
 
         {/* Quiet Editorial Footer */}
-        <footer className="border-t border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-xs text-slate-500 dark:text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-bold text-slate-950">Scene Extractor</span>
+              <span className="font-bold text-slate-950 dark:text-white">Scene Extractor</span>
               <span aria-hidden="true">·</span>
-              <span>Local FFmpeg, Tesseract OCR, Remotion, and Piper neural voice synthesis</span>
+              <span>Local FFmpeg, Whisper ASR, Tesseract OCR, Remotion, and Piper TTS</span>
             </div>
-            <div className="flex items-center gap-5 font-medium text-slate-600">
+            <div className="flex flex-wrap items-center gap-5 font-medium text-slate-600 dark:text-slate-300">
               {activeView === 'landing' ? (
                 <>
-                  <a href="#workflow-showcase" className="hover:text-slate-950">
+                  <a href="#workflow-showcase" className="hover:text-slate-950 dark:hover:text-white">
                     Workflow
                   </a>
-                  <a href="#capabilities" className="hover:text-slate-950">
+                  <a href="#capabilities" className="hover:text-slate-950 dark:hover:text-white">
                     Features
                   </a>
-                  <a href="#technical-specs" className="hover:text-slate-950">
+                  <a href="#technical-specs" className="hover:text-slate-950 dark:hover:text-white">
                     Specs
                   </a>
                   <a
@@ -716,7 +728,7 @@ export default function App() {
                       e.preventDefault();
                       navigateToStudio();
                     }}
-                    className="font-semibold text-blue-600 hover:text-blue-700"
+                    className="font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
                   >
                     Open Studio
                   </a>
@@ -729,37 +741,44 @@ export default function App() {
                       e.preventDefault();
                       navigateToLanding();
                     }}
-                    className="hover:text-slate-950"
+                    className="hover:text-slate-950 dark:hover:text-white"
                   >
                     Public Overview
                   </a>
                   <button
                     type="button"
                     onClick={() => setActiveStudioTab('player')}
-                    className="hover:text-slate-950"
+                    className="hover:text-slate-950 dark:hover:text-white"
                   >
                     Player &amp; Editor
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveStudioTab('motion')}
-                    className="hover:text-slate-950"
+                    className="hover:text-slate-950 dark:hover:text-white"
                   >
                     Motion Studio
                   </button>
                   <button
                     type="button"
-                    onClick={() => setActiveStudioTab('gallery')}
-                    className="hover:text-slate-950"
+                    onClick={() => setActiveStudioTab('audio')}
+                    className="hover:text-slate-950 dark:hover:text-white"
                   >
-                    Scene Gallery
+                    Audio Extractor
                   </button>
                   <button
                     type="button"
-                    onClick={() => setActiveStudioTab('clipper')}
-                    className="hover:text-slate-950"
+                    onClick={() => setActiveStudioTab('transcript')}
+                    className="hover:text-slate-950 dark:hover:text-white"
                   >
-                    Video Clipper
+                    Subtitles
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveStudioTab('scraper')}
+                    className="hover:text-slate-950 dark:hover:text-white"
+                  >
+                    Media Scraper
                   </button>
                 </>
               )}
@@ -769,12 +788,12 @@ export default function App() {
 
         {/* Mobile thumb-zone export bar (visible only on mobile inside Studio when scenes exist) */}
         {showMobileExportBar && (
-          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md px-4 py-2 pb-safe md:hidden">
+          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 py-2 pb-safe md:hidden">
             <div className="mx-auto grid max-w-md grid-cols-2 gap-2.5">
               <a
                 href={`/api/jobs/${jobId}/download/zip?order=${encodeURIComponent(scenes.map((s) => s.filename).join(','))}`}
                 download
-                className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 active:scale-[0.98]"
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm font-semibold text-slate-800 dark:text-slate-100 active:scale-[0.98]"
               >
                 <FileArchive className="h-4 w-4" aria-hidden="true" />
                 ZIP ({scenes.length})
@@ -782,7 +801,7 @@ export default function App() {
               <a
                 href={`/api/jobs/${jobId}/download/pdf?order=${encodeURIComponent(scenes.map((s) => s.filename).join(','))}`}
                 download
-                className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-slate-950 px-3 text-sm font-semibold text-white active:scale-[0.98]"
+                className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-slate-950 dark:bg-blue-600 px-3 text-sm font-semibold text-white active:scale-[0.98]"
               >
                 <FileText className="h-4 w-4" aria-hidden="true" />
                 Export PDF

@@ -34,6 +34,33 @@ import {
   getAsyncCropJob,
   startAsyncCropJob,
 } from './src/server/videoCropper.ts';
+import {
+  cancelAudioBatchJob,
+  deleteAudioBatchJob,
+  getAudioBatchJob,
+  resolveAudioItemFilePath,
+  startAudioExtractionBatch,
+  streamAudioBatchZip,
+  type AudioSourceInput,
+} from './src/server/audioExtractor.ts';
+import {
+  cancelTranscriptBatchJob,
+  deleteTranscriptBatchJob,
+  getTranscriptBatchJob,
+  startTranscriptBatchJob,
+  streamTranscriptZipArchive,
+  type TranscriptExtractionMode,
+  type TranscriptSourceInput,
+} from './src/server/transcriptExtractor.ts';
+import {
+  cancelScraperJob,
+  deleteScraperJob,
+  getScraperJob,
+  startScraperJob,
+  streamScrapedAssetProxy,
+  streamScrapedAssetsZip,
+} from './src/server/mediaScraper.ts';
+import { ALLOWED_AUDIO_SOURCE_EXTENSIONS, normalizeAudioBitrate, normalizeAudioFormat } from './src/lib/audioFormats.ts';
 import type {
   CameraMotionPreset,
   CaptionStylePreset,
@@ -41,6 +68,8 @@ import type {
   ExtractionOptions,
   MotionGlobalSettings,
   MotionScenePlan,
+  TranscriptCueItem,
+  TranscriptExportFormat,
   TransitionPreset,
   VideoClipRange,
 } from './src/types/extraction.ts';
@@ -76,6 +105,67 @@ const upload = multer({
       cb(null, true);
     } else {
       cb(new Error('Unsupported file type. Please upload an MP4, MOV, WebM, or MKV video.'));
+    }
+  },
+});
+
+const ALLOWED_TRANSCRIPT_EXTENSIONS = new Set([
+  '.mp4',
+  '.mov',
+  '.mkv',
+  '.webm',
+  '.avi',
+  '.m4v',
+  '.mp3',
+  '.wav',
+  '.m4a',
+  '.aac',
+  '.flac',
+  '.ogg',
+  '.srt',
+  '.vtt',
+  '.ass',
+  '.ssa',
+]);
+
+const audioUpload = multer({
+  dest: UPLOAD_TEMP_DIR,
+  limits: {
+    fileSize: 500 * 1024 * 1024,
+    files: 20,
+  },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const okMime = file.mimetype.startsWith('video/') || file.mimetype === 'application/octet-stream';
+    if (okMime || ALLOWED_AUDIO_SOURCE_EXTENSIONS.has(ext)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Unsupported video format. Please upload MP4, MOV, MKV, WebM, or AVI files.'));
+    }
+  },
+});
+
+const transcriptUpload = multer({
+  dest: UPLOAD_TEMP_DIR,
+  limits: {
+    fileSize: 500 * 1024 * 1024,
+    files: 20,
+  },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const okMime =
+      file.mimetype.startsWith('video/') ||
+      file.mimetype.startsWith('audio/') ||
+      file.mimetype.startsWith('text/') ||
+      file.mimetype === 'application/octet-stream';
+    if (okMime || ALLOWED_TRANSCRIPT_EXTENSIONS.has(ext)) {
+      cb(null, true);
+    } else {
+      cb(
+        new Error(
+          'Unsupported media or subtitle file. Supported: MP4, MOV, MKV, WebM, AVI, MP3, WAV, M4A, AAC, FLAC, OGG, SRT, VTT, ASS.'
+        )
+      );
     }
   },
 });
@@ -929,6 +1019,300 @@ async function startServer(): Promise<void> {
         }
       }
     });
+  });
+
+  // --- Video-to-Audio Extraction Routes ---
+  app.post('/api/audio/jobs/start', (req, res) => {
+    audioUpload.array('files', 20)(req, res, (err) => {
+      if (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Video upload failed.' });
+        return;
+      }
+      const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+      if (files.length === 0) {
+        res.status(400).json({ error: 'Please select at least one video file to extract audio from.' });
+        return;
+      }
+
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const outputFormat = normalizeAudioFormat(body.format);
+      const bitrateOption = normalizeAudioBitrate(body.bitrate);
+
+      const inputs: AudioSourceInput[] = files.map((file) => ({
+        inputPath: file.path,
+        originalName: file.originalname || 'video.mp4',
+      }));
+
+      const job = startAudioExtractionBatch({ inputs, outputFormat, bitrateOption });
+      res.status(202).json({ jobId: job.jobId });
+    });
+  });
+
+  app.post('/api/audio/jobs/chunked', (req, res) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const rawIds = Array.isArray(body.uploadIds) ? body.uploadIds : [];
+    const inputs: AudioSourceInput[] = [];
+
+    for (const id of rawIds.slice(0, 20)) {
+      if (typeof id !== 'string') continue;
+      const taken = takeChunkedUploadFile(id);
+      if (!taken.error && taken.filePath) {
+        inputs.push({
+          inputPath: taken.filePath,
+          originalName: taken.originalName || 'video.mp4',
+          cleanupDir: taken.jobDir,
+        });
+      }
+    }
+
+    if (inputs.length === 0) {
+      res.status(400).json({ error: 'No valid uploaded video files were found.' });
+      return;
+    }
+
+    const job = startAudioExtractionBatch({
+      inputs,
+      outputFormat: normalizeAudioFormat(body.format),
+      bitrateOption: normalizeAudioBitrate(body.bitrate),
+    });
+    res.status(202).json({ jobId: job.jobId });
+  });
+
+  app.get('/api/audio/jobs/:jobId', (req, res) => {
+    const job = getAudioBatchJob(req.params.jobId);
+    if (!job) {
+      res.status(404).json({ error: 'Audio extraction job not found or expired.' });
+      return;
+    }
+    res.json(job.latestEvent);
+  });
+
+  app.get('/api/audio/jobs/:jobId/file/:itemId', (req, res) => {
+    const resolved = resolveAudioItemFilePath(req.params.jobId, req.params.itemId);
+    if (!resolved) {
+      res.status(404).json({ error: 'Extracted audio file not found.' });
+      return;
+    }
+    res.setHeader('Content-Type', resolved.mimeType);
+    if (req.query.download === '1') {
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${resolved.item.outputFilename}"`
+      );
+    }
+    res.sendFile(resolved.filePath);
+  });
+
+  app.get('/api/audio/jobs/:jobId/zip', (req, res) => {
+    streamAudioBatchZip(req.params.jobId, res);
+  });
+
+  app.post('/api/audio/jobs/:jobId/cancel', (req, res) => {
+    const cancelled = cancelAudioBatchJob(req.params.jobId);
+    if (!cancelled) {
+      res.status(404).json({ error: 'Audio extraction job not found.' });
+      return;
+    }
+    res.json({ cancelled: true });
+  });
+
+  app.delete('/api/audio/jobs/:jobId', (req, res) => {
+    res.json({ deleted: deleteAudioBatchJob(req.params.jobId) });
+  });
+
+  // --- Subtitle & Transcript Extraction Routes ---
+  app.post('/api/transcript/jobs/start', (req, res) => {
+    transcriptUpload.array('files', 20)(req, res, (err) => {
+      if (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'File upload failed.' });
+        return;
+      }
+      const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+      if (files.length === 0) {
+        res.status(400).json({ error: 'Please upload at least one video, audio, or subtitle file.' });
+        return;
+      }
+
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const language = typeof body.language === 'string' ? body.language : 'auto';
+      const rawMode = body.mode;
+      const mode: TranscriptExtractionMode =
+        rawMode === 'whisper_only' || rawMode === 'embedded_only' ? rawMode : 'auto';
+
+      const inputs: TranscriptSourceInput[] = files.map((file) => ({
+        inputPath: file.path,
+        originalName: file.originalname || 'media.mp4',
+      }));
+
+      const job = startTranscriptBatchJob({ inputs, language, mode });
+      res.status(202).json({ jobId: job.jobId });
+    });
+  });
+
+  app.post('/api/transcript/jobs/chunked', (req, res) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const rawIds = Array.isArray(body.uploadIds) ? body.uploadIds : [];
+    const inputs: TranscriptSourceInput[] = [];
+
+    for (const id of rawIds.slice(0, 20)) {
+      if (typeof id !== 'string') continue;
+      const taken = takeChunkedUploadFile(id);
+      if (!taken.error && taken.filePath) {
+        inputs.push({
+          inputPath: taken.filePath,
+          originalName: taken.originalName || 'media.mp4',
+          cleanupDir: taken.jobDir,
+        });
+      }
+    }
+
+    if (inputs.length === 0) {
+      res.status(400).json({ error: 'No valid uploaded files were found.' });
+      return;
+    }
+
+    const language = typeof body.language === 'string' ? body.language : 'auto';
+    const rawMode = body.mode;
+    const mode: TranscriptExtractionMode =
+      rawMode === 'whisper_only' || rawMode === 'embedded_only' ? rawMode : 'auto';
+
+    const job = startTranscriptBatchJob({ inputs, language, mode });
+    res.status(202).json({ jobId: job.jobId });
+  });
+
+  app.get('/api/transcript/jobs/:jobId', (req, res) => {
+    const job = getTranscriptBatchJob(req.params.jobId);
+    if (!job) {
+      res.status(404).json({ error: 'Transcript extraction job not found or expired.' });
+      return;
+    }
+    res.json(job.latestEvent);
+  });
+
+  app.post('/api/transcript/jobs/:jobId/cancel', (req, res) => {
+    const cancelled = cancelTranscriptBatchJob(req.params.jobId);
+    if (!cancelled) {
+      res.status(404).json({ error: 'Transcript extraction job not found.' });
+      return;
+    }
+    res.json({ cancelled: true });
+  });
+
+  app.delete('/api/transcript/jobs/:jobId', (req, res) => {
+    res.json({ deleted: deleteTranscriptBatchJob(req.params.jobId) });
+  });
+
+  const VALID_EXPORT_FORMATS = new Set<TranscriptExportFormat>([
+    'txt',
+    'md',
+    'srt',
+    'vtt',
+    'ass',
+    'csv',
+    'json',
+  ]);
+
+  app.post(
+    '/api/transcript/export-zip',
+    express.json({ limit: '5mb' }),
+    (req, res) => {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const rawFormat = typeof body.format === 'string' ? body.format.toLowerCase() : 'srt';
+      const format: TranscriptExportFormat = VALID_EXPORT_FORMATS.has(
+        rawFormat as TranscriptExportFormat
+      )
+        ? (rawFormat as TranscriptExportFormat)
+        : 'srt';
+      const subtitleOnly = Boolean(body.subtitleOnly);
+      const rawEntries = Array.isArray(body.entries) ? body.entries : [];
+
+      const entries: Array<{
+        title: string;
+        language?: string;
+        source?: string;
+        durationSec?: number;
+        cues: TranscriptCueItem[];
+      }> = [];
+
+      for (const item of rawEntries.slice(0, 30)) {
+        if (!item || typeof item !== 'object') continue;
+        const obj = item as Record<string, unknown>;
+        const rawCues = Array.isArray(obj.cues) ? obj.cues : [];
+        const cues: TranscriptCueItem[] = rawCues
+          .filter((c): c is Record<string, unknown> => Boolean(c && typeof c === 'object'))
+          .map((c, idx) => ({
+            id: typeof c.id === 'string' ? c.id : `cue-${idx + 1}`,
+            startSec: Math.max(0, Number(c.startSec) || 0),
+            endSec: Math.max((Number(c.startSec) || 0) + 0.1, Number(c.endSec) || 1),
+            text: typeof c.text === 'string' ? c.text : '',
+          }))
+          .filter((c) => c.text.trim().length > 0);
+
+        if (cues.length > 0) {
+          entries.push({
+            title: typeof obj.title === 'string' && obj.title.trim() ? obj.title : `transcript_${entries.length + 1}`,
+            language: typeof obj.language === 'string' ? obj.language : undefined,
+            source: typeof obj.source === 'string' ? obj.source : undefined,
+            durationSec: Number.isFinite(Number(obj.durationSec)) ? Number(obj.durationSec) : undefined,
+            cues,
+          });
+        }
+      }
+
+      if (entries.length === 0) {
+        res.status(400).json({ error: 'Provide at least one non-empty transcript track to export.' });
+        return;
+      }
+
+      streamTranscriptZipArchive({ entries, format, subtitleOnly, res });
+    }
+  );
+
+  // --- Website Media Scraper Routes ---
+  app.post('/api/scraper/jobs/start', (req, res) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const rawUrl = typeof body.url === 'string' ? body.url : '';
+    const result = startScraperJob(rawUrl);
+    if (result.error || !result.job) {
+      res.status(400).json({ error: result.error ?? 'Enter a valid public webpage URL.' });
+      return;
+    }
+    res.status(202).json({ jobId: result.job.jobId });
+  });
+
+  app.get('/api/scraper/jobs/:jobId', (req, res) => {
+    const job = getScraperJob(req.params.jobId);
+    if (!job) {
+      res.status(404).json({ error: 'Scraper session not found or expired.' });
+      return;
+    }
+    res.json(job.latestEvent);
+  });
+
+  app.get('/api/scraper/jobs/:jobId/asset/:assetId', (req, res) => {
+    const download = req.query.download === '1';
+    void streamScrapedAssetProxy(req.params.jobId, req.params.assetId, download, res);
+  });
+
+  app.post('/api/scraper/jobs/:jobId/zip', (req, res) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const assetIds = Array.isArray(body.assetIds)
+      ? body.assetIds.filter((id): id is string => typeof id === 'string')
+      : undefined;
+    void streamScrapedAssetsZip(req.params.jobId, assetIds, res);
+  });
+
+  app.post('/api/scraper/jobs/:jobId/cancel', (req, res) => {
+    const cancelled = cancelScraperJob(req.params.jobId);
+    if (!cancelled) {
+      res.status(404).json({ error: 'Scraper session not found.' });
+      return;
+    }
+    res.json({ cancelled: true });
+  });
+
+  app.delete('/api/scraper/jobs/:jobId', (req, res) => {
+    res.json({ deleted: deleteScraperJob(req.params.jobId) });
   });
 
   const httpServer = http.createServer(app);

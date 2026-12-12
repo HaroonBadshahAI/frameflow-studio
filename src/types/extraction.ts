@@ -185,3 +185,142 @@ export interface JobProgressEvent {
   canClipOriginalVideo?: boolean;
   error?: ExtractionErrorInfo;
 }
+
+export type AudioOutputFormat = 'mp3' | 'wav' | 'm4a' | 'aac' | 'flac' | 'ogg';
+
+export type AudioBitrateOption =
+  | 'auto'
+  | '128k'
+  | '192k'
+  | '256k'
+  | '320k'
+  | 'lossless';
+
+export interface AudioItemResult {
+  id: string;
+  originalName: string;
+  outputFilename: string;
+  outputFormat: AudioOutputFormat;
+  bitrateOption: AudioBitrateOption;
+  status: 'queued' | 'probing' | 'extracting' | 'ready' | 'failed';
+  progress: number;
+  streamCopied: boolean;
+  sourceCodec?: string;
+  outputCodec?: string;
+  durationSec?: number;
+  sampleRate?: number;
+  channels?: number;
+  fileSizeBytes?: number;
+  previewUrl?: string;
+  downloadUrl?: string;
+  error?: string;
+}
+
+export interface AudioBatchJobEvent {
+  jobId: string;
+  stage: 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled';
+  progress: number;
+  message: string;
+  items: AudioItemResult[];
+  zipDownloadUrl?: string;
+  error?: string;
+}
+
+export type TranscriptExportFormat =
+  | 'txt'
+  | 'md'
+  | 'srt'
+  | 'vtt'
+  | 'ass'
+  | 'csv'
+  | 'json';
+
+export interface TranscriptCueItem {
+  id: string;
+  startSec: number;
+  endSec: number;
+  text: string;
+}
+
+export interface TranscriptTrackItem {
+  id: string;
+  label: string;
+  language: string;
+  source: 'embedded' | 'whisper' | 'uploaded';
+  cues: TranscriptCueItem[];
+}
+
+export interface TranscriptFileItem {
+  id: string;
+  originalName: string;
+  mediaKind: 'video' | 'audio' | 'subtitle';
+  status: 'queued' | 'probing' | 'transcribing' | 'ready' | 'failed';
+  progress: number;
+  message: string;
+  detectedLanguage?: string;
+  requestedLanguage: string;
+  durationSec?: number;
+  tracks: TranscriptTrackItem[];
+  activeTrackId?: string;
+  error?: string;
+}
+
+export interface TranscriptBatchJobEvent {
+  jobId: string;
+  stage: 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled';
+  progress: number;
+  message: string;
+  items: TranscriptFileItem[];
+  error?: string;
+}
+
+export type ScrapedMediaType = 'image' | 'video';
+
+export type ScrapedMediaFormat =
+  | 'jpg'
+  | 'jpeg'
+  | 'png'
+  | 'webp'
+  | 'gif'
+  | 'svg'
+  | 'mp4'
+  | 'webm'
+  | 'mov';
+
+export interface ScrapedMediaAsset {
+  id: string;
+  url: string;
+  thumbnailUrl: string;
+  proxyUrl: string;
+  mediaType: ScrapedMediaType;
+  format: ScrapedMediaFormat;
+  filename: string;
+  alt?: string;
+  width?: number;
+  height?: number;
+  durationSec?: number;
+  fileSizeBytes?: number;
+  contentType?: string;
+  sourceTag: 'img' | 'picture' | 'video' | 'meta' | 'link' | 'style';
+}
+
+export interface ScraperJobEvent {
+  jobId: string;
+  stage:
+    | 'queued'
+    | 'validating'
+    | 'fetching'
+    | 'parsing'
+    | 'probing'
+    | 'completed'
+    | 'failed'
+    | 'cancelled';
+  progress: number;
+  message: string;
+  targetUrl: string;
+  finalUrl?: string;
+  pageTitle?: string;
+  assets: ScrapedMediaAsset[];
+  error?: string;
+}
+

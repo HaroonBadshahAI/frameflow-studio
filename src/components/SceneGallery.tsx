@@ -156,16 +156,16 @@ export function SceneGallery({
   return (
     <section id="scene-gallery" className="scroll-mt-20 space-y-5">
       {/* Summary & Batch Export Toolbar */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] font-semibold text-blue-600">
+            <p className="font-mono text-[11px] font-semibold text-blue-600 dark:text-blue-400">
               Extracted Scene Sequence
             </p>
-            <h2 className="mt-0.5 text-lg font-bold text-slate-950 truncate">
+            <h2 className="mt-0.5 text-lg font-bold text-slate-950 dark:text-white truncate">
               {metadata?.title || 'Extracted Technical Scenes'}
             </h2>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 font-mono tabular-nums">
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
               <span>
                 {isFiltered
                   ? `${visibleScenes.length} of ${scenes.length} scenes`
@@ -192,7 +192,7 @@ export function SceneGallery({
                 <a
                   href={zipHref}
                   download
-                  className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                 >
                   <FileArchive className="h-4 w-4 shrink-0" aria-hidden="true" />
                   Download ZIP
@@ -200,7 +200,7 @@ export function SceneGallery({
                 <a
                   href={pdfHref}
                   download
-                  className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-slate-950 dark:bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:hover:bg-blue-500 active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                 >
                   <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
                   Export PDF
@@ -211,7 +211,7 @@ export function SceneGallery({
                 <button
                   type="button"
                   disabled
-                  className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-400 cursor-not-allowed whitespace-nowrap"
+                  className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 px-4 py-2 text-xs font-semibold text-slate-400 cursor-not-allowed whitespace-nowrap"
                 >
                   <FileArchive className="h-4 w-4 shrink-0" aria-hidden="true" />
                   Download ZIP
@@ -219,7 +219,7 @@ export function SceneGallery({
                 <button
                   type="button"
                   disabled
-                  className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-slate-200 px-4 py-2 text-xs font-semibold text-slate-500 cursor-not-allowed whitespace-nowrap"
+                  className="inline-flex min-h-[42px] flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-slate-200 dark:bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-500 cursor-not-allowed whitespace-nowrap"
                 >
                   <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
                   Export PDF
@@ -230,13 +230,13 @@ export function SceneGallery({
         </div>
 
         {deleteError && (
-          <p className="text-xs font-medium text-red-700" role="alert">
+          <p className="text-xs font-medium text-red-700 dark:text-red-400" role="alert">
             {deleteError}
           </p>
         )}
 
         {/* Filter Bar */}
-        <div className="border-t border-slate-100 pt-4 space-y-3">
+        <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_140px_140px]">
             <div className="relative">
               <label htmlFor="scene-keyword-filter" className="sr-only">
@@ -252,14 +252,14 @@ export function SceneGallery({
                 value={keywordQuery}
                 onChange={(e) => setKeywordQuery(e.target.value)}
                 placeholder="Filter by title keyword (e.g. API, Terminal, Settings)…"
-                className="w-full min-h-[42px] rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-9 py-2 text-sm text-slate-950 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950 pl-9 pr-9 py-2 text-sm text-slate-950 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-blue-600 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
               />
               {keywordQuery.length > 0 && (
                 <button
                   type="button"
                   aria-label="Clear keyword filter"
                   onClick={() => setKeywordQuery('')}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -282,10 +282,10 @@ export function SceneGallery({
                 onChange={(e) => setMinTimeInput(e.target.value)}
                 placeholder="From 00:00"
                 aria-invalid={minInputInvalid}
-                className={`w-full min-h-[42px] rounded-xl border pl-8 pr-2.5 py-2 font-mono text-xs tabular-nums text-slate-950 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 ${
+                className={`w-full min-h-[42px] rounded-xl border pl-8 pr-2.5 py-2 font-mono text-xs tabular-nums text-slate-950 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 ${
                   minInputInvalid
-                    ? 'border-red-400 bg-red-50/40 focus:border-red-500 focus:ring-red-500/20'
-                    : 'border-slate-200 bg-slate-50/70 focus:border-blue-600 focus:ring-blue-600/20'
+                    ? 'border-red-400 bg-red-50/40 dark:bg-red-950/30 focus:border-red-500 focus:ring-red-500/20'
+                    : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950 focus:border-blue-600 focus:ring-blue-600/20'
                 }`}
               />
             </div>
@@ -310,16 +310,16 @@ export function SceneGallery({
                     : 'To 05:00'
                 }
                 aria-invalid={maxInputInvalid}
-                className={`w-full min-h-[42px] rounded-xl border pl-8 pr-2.5 py-2 font-mono text-xs tabular-nums text-slate-950 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 ${
+                className={`w-full min-h-[42px] rounded-xl border pl-8 pr-2.5 py-2 font-mono text-xs tabular-nums text-slate-950 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 ${
                   maxInputInvalid
-                    ? 'border-red-400 bg-red-50/40 focus:border-red-500 focus:ring-red-500/20'
-                    : 'border-slate-200 bg-slate-50/70 focus:border-blue-600 focus:ring-blue-600/20'
+                    ? 'border-red-400 bg-red-50/40 dark:bg-red-950/30 focus:border-red-500 focus:ring-red-500/20'
+                    : 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950 focus:border-blue-600 focus:ring-blue-600/20'
                 }`}
               />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             <span>
               Drag cards or use arrows to reorder scenes for ZIP, PDF, and Motion Studio.
             </span>
@@ -328,7 +328,7 @@ export function SceneGallery({
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700 whitespace-nowrap"
+                  className="inline-flex items-center gap-1 font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 whitespace-nowrap"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                   Clear filters
@@ -337,7 +337,7 @@ export function SceneGallery({
               <button
                 type="button"
                 onClick={restoreChronologicalOrder}
-                className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-950 whitespace-nowrap"
+                className="inline-flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white whitespace-nowrap"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Sort by Time
@@ -346,7 +346,7 @@ export function SceneGallery({
                 <button
                   type="button"
                   onClick={() => onSyncOrderToMotion(scenes)}
-                  className="inline-flex items-center gap-1 font-semibold text-slate-900 hover:text-blue-600 whitespace-nowrap"
+                  className="inline-flex items-center gap-1 font-semibold text-slate-900 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-400 whitespace-nowrap"
                 >
                   Sync Order to Motion Timeline
                 </button>
@@ -360,27 +360,27 @@ export function SceneGallery({
       {scenes.length === 0 ? (
         <div
           data-testid="empty-scenes-state"
-          className="rounded-2xl border border-slate-200 bg-white p-10 text-center"
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center"
         >
-          <p className="text-sm font-semibold text-slate-950">
+          <p className="text-sm font-semibold text-slate-950 dark:text-white">
             All extracted images were removed
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Run a new extraction on the left to capture scenes again, or switch to Video Clipper to manage clips.
           </p>
         </div>
       ) : visibleScenes.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
-          <p className="text-sm font-semibold text-slate-950">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center">
+          <p className="text-sm font-semibold text-slate-950 dark:text-white">
             No scenes match the current filters
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Try clearing the keyword or expanding the timestamp range.
           </p>
           <button
             type="button"
             onClick={clearFilters}
-            className="mt-4 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+            className="mt-4 inline-flex min-h-[40px] items-center justify-center rounded-xl bg-slate-950 dark:bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:hover:bg-blue-500"
           >
             Reset Filters
           </button>
@@ -403,12 +403,12 @@ export function SceneGallery({
                 onDragOver={(e) => handleDragOver(e, scene.id)}
                 onDrop={(e) => handleDrop(e, scene.id)}
                 onDragEnd={handleDragEnd}
-                className={`flex flex-col overflow-hidden rounded-2xl border bg-white transition-all shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
+                className={`flex flex-col overflow-hidden rounded-2xl border bg-white dark:bg-slate-900 transition-all shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
                   isDraggingThis
                     ? 'opacity-50 border-blue-400 scale-[0.98]'
                     : isDropTarget
                       ? 'border-blue-600 ring-2 ring-blue-600/25'
-                      : 'border-slate-200 hover:border-slate-300'
+                      : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
                 <button
@@ -433,13 +433,13 @@ export function SceneGallery({
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
                       title="Drag card to reorder"
-                      className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-700 shrink-0"
+                      className="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 shrink-0"
                     >
                       <GripVertical className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 text-xs text-slate-500 font-mono tabular-nums whitespace-nowrap">
-                        <span className="font-semibold text-slate-950">
+                      <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap">
+                        <span className="font-semibold text-slate-950 dark:text-white">
                           #{String(masterIdx + 1).padStart(2, '0')}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -449,12 +449,12 @@ export function SceneGallery({
                       </div>
                       <p
                         title={displayTitle}
-                        className="mt-0.5 truncate text-xs font-semibold text-slate-900"
+                        className="mt-0.5 truncate text-xs font-semibold text-slate-900 dark:text-slate-100"
                       >
                         {displayTitle}
                       </p>
                       {scene.detectedTitle && scene.detectedTitle !== scene.changeReason && (
-                        <p className="truncate text-[11px] text-slate-500">
+                        <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                           {scene.changeReason}
                         </p>
                       )}
@@ -467,7 +467,7 @@ export function SceneGallery({
                       disabled={masterIdx <= 0}
                       onClick={() => shiftScene(scene.id, -1)}
                       aria-label={`Move scene ${masterIdx + 1} earlier`}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-30"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-30"
                     >
                       <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -476,7 +476,7 @@ export function SceneGallery({
                       disabled={masterIdx >= scenes.length - 1}
                       onClick={() => shiftScene(scene.id, 1)}
                       aria-label={`Move scene ${masterIdx + 1} later`}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:opacity-30"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-30"
                     >
                       <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -484,7 +484,7 @@ export function SceneGallery({
                       href={`${scene.url}?download=1`}
                       download={scene.filename}
                       aria-label={`Download scene ${masterIdx + 1}`}
-                      className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-slate-200 text-slate-800 hover:bg-slate-50 hover:text-slate-950 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                      className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
@@ -494,7 +494,7 @@ export function SceneGallery({
                       onClick={() => void handleDeleteClick(scene)}
                       aria-label={`Delete scene ${masterIdx + 1}`}
                       title="Remove image from session and batch downloads"
-                      className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+                      className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-red-200 dark:hover:border-red-800 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-40 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
                     >
                       {deletingFilename === scene.filename ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   cuesToWebVtt,
+  exportTranscriptByFormat,
   findActiveSubtitleCues,
   parseSubtitleText,
 } from './subtitles';
@@ -46,6 +47,21 @@ Second caption
   assert.equal(cues[1].startSec, 6.1);
 });
 
+test('parseSubtitleText parses ASS/SSA Dialogue events and strips override tags', () => {
+  const ass = `[Script Info]
+Title: Demo
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.50,0:00:04.25,Default,,0,0,0,,{\\b1}Hello{\\b0} world\\NSecond line
+`;
+  const cues = parseSubtitleText(ass);
+  assert.equal(cues.length, 1);
+  assert.equal(cues[0].startSec, 1.5);
+  assert.equal(cues[0].endSec, 4.25);
+  assert.equal(cues[0].text, 'Hello world\nSecond line');
+});
+
 test('findActiveSubtitleCues matches active cues accurately and cuesToWebVtt roundtrips', () => {
   const cues = parseSubtitleText(`1
 00:00:01,000 --> 00:00:03,000
@@ -67,3 +83,38 @@ Step two
   assert.equal(reparsed.length, 2);
   assert.equal(reparsed[1].endSec, 6.5);
 });
+
+test('exportTranscriptByFormat exports TXT, MD, SRT, VTT, ASS, CSV, and JSON cleanly', () => {
+  const cues = [
+    { id: 'c1', startSec: 1.0, endSec: 3.5, text: '=SUM(A1:A2) formula test' },
+    { id: 'c2', startSec: 4.0, endSec: 6.0, text: 'Clean closing line' },
+  ];
+
+  const txt = exportTranscriptByFormat(cues, 'txt', { title: 'Demo' });
+  assert.match(txt.content, /\[00:00:01\.000 - 00:00:03\.500\]/);
+
+  const txtOnly = exportTranscriptByFormat(cues, 'txt', { subtitleOnly: true });
+  assert.equal(txtOnly.content.includes('[00:00:01.000'), false);
+
+  const md = exportTranscriptByFormat(cues, 'md', { title: 'Walkthrough', language: 'en' });
+  assert.match(md.content, /^# Walkthrough/m);
+
+  const srt = exportTranscriptByFormat(cues, 'srt');
+  assert.match(srt.content, /00:00:01,000 --> 00:00:03,500/);
+
+  const vtt = exportTranscriptByFormat(cues, 'vtt');
+  assert.ok(vtt.content.startsWith('WEBVTT'));
+
+  const ass = exportTranscriptByFormat(cues, 'ass', { title: 'Walkthrough' });
+  assert.match(ass.content, /\[Script Info\]/);
+  assert.match(ass.content, /Dialogue: 0,0:00:01\.00,0:00:03\.50/);
+
+  const csv = exportTranscriptByFormat(cues, 'csv');
+  assert.match(csv.content, /"'=SUM\(A1:A2\) formula test"/);
+
+  const json = exportTranscriptByFormat(cues, 'json', { title: 'Demo', language: 'en' });
+  const parsed = JSON.parse(json.content) as { segmentCount: number; fullText: string };
+  assert.equal(parsed.segmentCount, 2);
+  assert.match(parsed.fullText, /Clean closing line/);
+});
+

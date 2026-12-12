@@ -1211,19 +1211,19 @@ export function PlayerStudio({
           }}
           onDragLeave={() => setIsDraggingFile(false)}
           onDrop={handleDropVideo}
-          className={`rounded-2xl border-2 border-dashed bg-white p-8 sm:p-12 text-center transition-colors ${
+          className={`rounded-2xl border-2 border-dashed bg-white dark:bg-slate-900 p-8 sm:p-12 text-center transition-colors ${
             isDraggingFile
-              ? 'border-blue-600 bg-blue-50/40'
-              : 'border-slate-300 hover:border-slate-400'
+              ? 'border-blue-600 bg-blue-50/40 dark:bg-blue-950/30'
+              : 'border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-600'
           }`}
         >
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-950 text-white">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-950 dark:bg-blue-600 text-white">
             <Film className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h2 className="mt-4 text-xl font-bold tracking-tight text-slate-950">
+          <h2 className="mt-4 text-xl font-bold tracking-tight text-slate-950 dark:text-white">
             Upload a video to play, annotate frames, and crop
           </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600 leading-relaxed">
+          <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             Your video loads instantaneously in the browser—scrub frame-by-frame, zoom and pan up to 3x, display SRT/VTT captions, capture and edit screenshots with built-in drawing tools, or crop and trim clips without leaving the page.
           </p>
 
@@ -1237,32 +1237,32 @@ export function PlayerStudio({
               Choose Video File
             </button>
           </div>
-          <p className="mt-3 font-mono text-xs text-slate-500">
+          <p className="mt-3 font-mono text-xs text-slate-500 dark:text-slate-400">
             MP4 · WebM · MOV · MKV · Client-side HTML5 playback + Canvas &amp; FFmpeg export
           </p>
         </div>
       ) : (
         /* Unified Interactive Video Player & Editor Workspace */
         <div className="space-y-6">
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
             {/* Top Context Header inside Player Card */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 px-4 py-3 sm:px-6">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
-                <span className="font-semibold text-sm text-slate-950 truncate max-w-xs sm:max-w-md">
+                <span className="font-semibold text-sm text-slate-950 dark:text-white truncate max-w-xs sm:max-w-md">
                   {videoFile?.name}
                 </span>
-                <span aria-hidden="true" className="text-slate-300">
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                   ·
                 </span>
-                <span className="font-mono text-xs text-slate-500 tabular-nums">
+                <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                   {videoDims.width}×{videoDims.height}
                 </span>
                 {videoFile && (
                   <>
-                    <span aria-hidden="true" className="text-slate-300">
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                       ·
                     </span>
-                    <span className="font-mono text-xs text-slate-500 tabular-nums">
+                    <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                       {formatBytes(videoFile.size)}
                     </span>
                   </>
@@ -1273,7 +1273,7 @@ export function PlayerStudio({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 whitespace-nowrap"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap"
                 >
                   <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                   Replace Video
@@ -1282,9 +1282,9 @@ export function PlayerStudio({
                   <button
                     type="button"
                     onClick={onRunSceneExtraction}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-slate-950 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 whitespace-nowrap"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-slate-950 dark:bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 dark:hover:bg-blue-500 whitespace-nowrap"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-blue-400" aria-hidden="true" />
+                    <Sparkles className="h-3.5 w-3.5 text-blue-400 dark:text-blue-100" aria-hidden="true" />
                     Auto-Extract Scenes
                   </button>
                 )}
@@ -1466,10 +1466,10 @@ export function PlayerStudio({
             </div>
 
             {/* Unified Playback & Editing Control Deck */}
-            <div className="border-t border-slate-200 bg-white p-4 sm:px-6 space-y-3.5">
+            <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:px-6 space-y-3.5">
               {/* Scrubber Bar */}
               <div className="flex items-center gap-3">
-                <span className="font-mono text-xs font-semibold text-slate-800 tabular-nums w-16 shrink-0">
+                <span className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200 tabular-nums w-16 shrink-0">
                   {formatPreciseTime(currentTimeSec)}
                 </span>
                 <div className="relative flex-1 flex items-center">
@@ -1494,7 +1494,7 @@ export function PlayerStudio({
                     className="relative z-10 w-full accent-blue-600 cursor-pointer"
                   />
                 </div>
-                <span className="font-mono text-xs text-slate-500 tabular-nums w-16 text-right shrink-0">
+                <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums w-16 text-right shrink-0">
                   {formatPreciseTime(durationSec)}
                 </span>
               </div>
@@ -1507,7 +1507,7 @@ export function PlayerStudio({
                     type="button"
                     onClick={togglePlayPause}
                     aria-label={isPlaying ? 'Pause video' : 'Play video'}
-                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl bg-slate-950 px-3 text-xs font-semibold text-white hover:bg-slate-800 whitespace-nowrap"
+                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl bg-slate-950 dark:bg-blue-600 px-3 text-xs font-semibold text-white hover:bg-slate-800 dark:hover:bg-blue-500 whitespace-nowrap"
                   >
                     {isPlaying ? (
                       <>
@@ -1527,7 +1527,7 @@ export function PlayerStudio({
                     onClick={() => seekTo(currentTimeSec - 1 / 30)}
                     aria-label="Previous frame"
                     title="Step back 1 frame"
-                    className="flex min-h-[40px] min-w-[36px] items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+                    className="flex min-h-[40px] min-w-[36px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
                     <StepBack className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -1536,17 +1536,17 @@ export function PlayerStudio({
                     onClick={() => seekTo(currentTimeSec + 1 / 30)}
                     aria-label="Next frame"
                     title="Step forward 1 frame"
-                    className="flex min-h-[40px] min-w-[36px] items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+                    className="flex min-h-[40px] min-w-[36px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
                     <StepForward className="h-4 w-4" aria-hidden="true" />
                   </button>
 
-                  <div className="ml-0.5 flex items-center gap-1.5 rounded-xl border border-slate-200 px-2 min-h-[40px]">
+                  <div className="ml-0.5 flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-2 min-h-[40px]">
                     <button
                       type="button"
                       onClick={() => setIsMuted((m) => !m)}
                       aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
-                      className="text-slate-700 hover:text-slate-950"
+                      className="text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white"
                     >
                       {isMuted || volume === 0 ? (
                         <VolumeX className="h-4 w-4" aria-hidden="true" />
@@ -1581,7 +1581,7 @@ export function PlayerStudio({
                     aria-label="Playback speed"
                     value={playbackSpeed}
                     onChange={(e) => setPlaybackSpeed(Number.parseFloat(e.target.value))}
-                    className="min-h-[40px] rounded-xl border border-slate-200 bg-white px-2.5 font-mono text-xs font-semibold text-slate-800 focus:border-blue-600 focus:outline-none"
+                    className="min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 font-mono text-xs font-semibold text-slate-800 dark:text-slate-100 focus:border-blue-600 focus:outline-none"
                   >
                     {SPEED_OPTIONS.map((spd) => (
                       <option key={spd} value={spd}>
@@ -1591,13 +1591,13 @@ export function PlayerStudio({
                   </select>
 
                   {/* Zoom Controls */}
-                  <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-0.5">
+                  <div className="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-0.5">
                     <button
                       type="button"
                       aria-label="Zoom out"
                       disabled={zoom <= 1}
                       onClick={() => handleZoomChange(-0.25)}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 disabled:opacity-35"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35"
                     >
                       <ZoomOut className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -1605,7 +1605,7 @@ export function PlayerStudio({
                       type="button"
                       onClick={resetZoom}
                       title="Reset zoom to 100%"
-                      className="min-w-[48px] px-1.5 font-mono text-xs font-semibold text-slate-800 tabular-nums hover:text-blue-600"
+                      className="min-w-[48px] px-1.5 font-mono text-xs font-semibold text-slate-800 dark:text-slate-100 tabular-nums hover:text-blue-600 dark:hover:text-blue-400"
                     >
                       {Math.round(zoom * 100)}%
                     </button>
@@ -1614,22 +1614,22 @@ export function PlayerStudio({
                       aria-label="Zoom in"
                       disabled={zoom >= 3}
                       onClick={() => handleZoomChange(0.25)}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 disabled:opacity-35"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35"
                     >
                       <ZoomIn className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
 
                   {/* Captions / Subtitles */}
-                  <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-0.5">
+                  <div className="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-0.5">
                     <button
                       type="button"
                       aria-pressed={captionsEnabled}
                       onClick={() => setCaptionsEnabled((v) => !v)}
                       className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                         captionsEnabled && (subtitleTracks.length > 0 || nativeCueText)
-                          ? 'bg-slate-950 text-white'
-                          : 'text-slate-700 hover:bg-slate-100'
+                          ? 'bg-slate-950 dark:bg-blue-600 text-white'
+                          : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
                       }`}
                     >
                       <Captions className="h-4 w-4" aria-hidden="true" />
@@ -1638,7 +1638,7 @@ export function PlayerStudio({
                     <button
                       type="button"
                       onClick={() => subtitleInputRef.current?.click()}
-                      className="h-9 rounded-lg px-2.5 text-xs font-semibold text-blue-600 hover:bg-blue-50 whitespace-nowrap"
+                      className="h-9 rounded-lg px-2.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 whitespace-nowrap"
                     >
                       + Subtitle (.srt/.vtt)
                     </button>
@@ -1652,7 +1652,7 @@ export function PlayerStudio({
                         setActiveTrackId(e.target.value);
                         setCaptionsEnabled(true);
                       }}
-                      className="min-h-[40px] max-w-[128px] rounded-xl border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800 focus:border-blue-600 focus:outline-none"
+                      className="min-h-[40px] max-w-[128px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 text-xs font-medium text-slate-800 dark:text-slate-100 focus:border-blue-600 focus:outline-none"
                     >
                       {subtitleTracks.map((t) => (
                         <option key={t.id} value={t.id}>
@@ -1666,7 +1666,7 @@ export function PlayerStudio({
                     type="button"
                     onClick={toggleFullscreen}
                     aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                    className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50"
+                    className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
                     {isFullscreen ? (
                       <Minimize className="h-4 w-4" aria-hidden="true" />
@@ -1692,8 +1692,8 @@ export function PlayerStudio({
                     onClick={() => setTrimMode((v) => !v)}
                     className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
                       trimMode || hasTrimSelection
-                        ? 'border-blue-600 bg-blue-50 text-blue-700'
-                        : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700'
                     }`}
                   >
                     <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1713,8 +1713,8 @@ export function PlayerStudio({
                     }}
                     className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
                       cropMode || (appliedCropRect && !isFullCropRect(appliedCropRect))
-                        ? 'border-blue-600 bg-blue-50 text-blue-700'
-                        : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700'
                     }`}
                   >
                     <Crop className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1724,7 +1724,7 @@ export function PlayerStudio({
               </div>
 
               {subtitleError && (
-                <p className="text-xs font-medium text-red-700" role="alert">
+                <p className="text-xs font-medium text-red-700 dark:text-red-400" role="alert">
                   {subtitleError}
                 </p>
               )}
@@ -1735,9 +1735,9 @@ export function PlayerStudio({
           {!cropMode && appliedCropRect && !isFullCropRect(appliedCropRect) && (
             <div
               data-testid="applied-crop-banner"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/50 px-4 py-2.5 text-xs"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/30 px-4 py-2.5 text-xs"
             >
-              <span className="font-mono font-semibold text-slate-900 tabular-nums">
+              <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                 Crop Applied: {cropPixelDims.width}×{cropPixelDims.height} px (at {cropPixelDims.x},{' '}
                 {cropPixelDims.y})
               </span>
@@ -1748,14 +1748,14 @@ export function PlayerStudio({
                     setCropRect(appliedCropRect);
                     setCropMode(true);
                   }}
-                  className="min-h-[32px] rounded-lg border border-slate-200 bg-white px-3 font-semibold text-slate-800 hover:bg-slate-50"
+                  className="min-h-[32px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
                 >
                   Edit Crop
                 </button>
                 <button
                   type="button"
                   onClick={() => setAppliedCropRect(null)}
-                  className="min-h-[32px] rounded-lg border border-slate-200 bg-white px-3 font-semibold text-slate-600 hover:text-red-600"
+                  className="min-h-[32px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 font-semibold text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400"
                 >
                   Clear Crop
                 </button>
@@ -1767,14 +1767,14 @@ export function PlayerStudio({
           {trimMode && (
             <section
               data-testid="video-trim-panel"
-              className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4"
+              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-mono text-[11px] font-semibold text-blue-600">
+                  <p className="font-mono text-[11px] font-semibold text-blue-600 dark:text-blue-400">
                     Trim Range
                   </p>
-                  <h3 className="mt-0.5 text-base font-bold text-slate-950">
+                  <h3 className="mt-0.5 text-base font-bold text-slate-950 dark:text-white">
                     Select the start and end portion of the video to keep
                   </h3>
                 </div>
@@ -1796,8 +1796,8 @@ export function PlayerStudio({
                     }}
                     className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap ${
                       isPreviewingTrim
-                        ? 'bg-slate-950 text-white'
-                        : 'border border-slate-200 bg-white text-slate-900 hover:bg-slate-50'
+                        ? 'bg-slate-950 dark:bg-blue-600 text-white'
+                        : 'border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700'
                     }`}
                   >
                     {isPreviewingTrim ? (
@@ -1815,7 +1815,7 @@ export function PlayerStudio({
                   <button
                     type="button"
                     onClick={() => applyTrimBounds(0, durationSec || 0.4)}
-                    className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-3 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     Reset Trim
@@ -1831,18 +1831,18 @@ export function PlayerStudio({
                     data-testid="trim-timeline-bar"
                     onPointerMove={handleTrimPointerMove}
                     onPointerUp={handleTrimPointerUp}
-                    className="relative h-11 w-full select-none rounded-xl border border-slate-200 bg-slate-100 overflow-hidden touch-none"
+                    className="relative h-11 w-full select-none rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 overflow-hidden touch-none"
                   >
                     {/* Dimmed trimmed-out left region */}
                     <div
                       aria-hidden="true"
-                      className="absolute inset-y-0 left-0 bg-slate-900/15"
+                      className="absolute inset-y-0 left-0 bg-slate-900/15 dark:bg-slate-950/60"
                       style={{ width: `${(trimStartSec / durationSec) * 100}%` }}
                     />
                     {/* Dimmed trimmed-out right region */}
                     <div
                       aria-hidden="true"
-                      className="absolute inset-y-0 right-0 bg-slate-900/15"
+                      className="absolute inset-y-0 right-0 bg-slate-900/15 dark:bg-slate-950/60"
                       style={{ width: `${Math.max(0, 100 - (trimEndSec / durationSec) * 100)}%` }}
                     />
 
@@ -1898,11 +1898,11 @@ export function PlayerStudio({
                     {/* Playhead Needle */}
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-y-0 z-20 w-0.5 bg-slate-950"
+                      className="pointer-events-none absolute inset-y-0 z-20 w-0.5 bg-slate-950 dark:bg-white"
                       style={{ left: `${Math.min(100, (currentTimeSec / durationSec) * 100)}%` }}
                     />
                   </div>
-                  <div className="flex items-center justify-between font-mono text-xs text-slate-600 tabular-nums">
+                  <div className="flex items-center justify-between font-mono text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                     <span>Keep: {formatPreciseTime(trimStartSec)} – {formatPreciseTime(trimEndSec)}</span>
                     <span>Selected Duration: {(trimEndSec - trimStartSec).toFixed(1)}s</span>
                   </div>
@@ -1911,15 +1911,15 @@ export function PlayerStudio({
 
               {/* Clear Start & End Inputs + Playhead Snap */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <label htmlFor="trim-start-input" className="font-semibold text-slate-800">
+                    <label htmlFor="trim-start-input" className="font-semibold text-slate-800 dark:text-slate-100">
                       Start Time
                     </label>
                     <button
                       type="button"
                       onClick={() => applyTrimBounds(currentTimeSec, trimEndSec)}
-                      className="font-semibold text-blue-600 hover:text-blue-700"
+                      className="font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
                     >
                       Set to Playhead
                     </button>
@@ -1935,7 +1935,7 @@ export function PlayerStudio({
                         if (e.key === 'Enter') handleCommitTrimText('start');
                       }}
                       aria-label="Trim start timestamp"
-                      className="w-28 min-h-[34px] rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs tabular-nums text-slate-950 focus:border-blue-600 focus:outline-none"
+                      className="w-28 min-h-[34px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-mono text-xs tabular-nums text-slate-950 dark:text-white focus:border-blue-600 focus:outline-none"
                     />
                     <input
                       id="trim-start-range"
@@ -1957,15 +1957,15 @@ export function PlayerStudio({
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <label htmlFor="trim-end-input" className="font-semibold text-slate-800">
+                    <label htmlFor="trim-end-input" className="font-semibold text-slate-800 dark:text-slate-100">
                       End Time
                     </label>
                     <button
                       type="button"
                       onClick={() => applyTrimBounds(trimStartSec, currentTimeSec)}
-                      className="font-semibold text-blue-600 hover:text-blue-700"
+                      className="font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
                     >
                       Set to Playhead
                     </button>
@@ -1981,7 +1981,7 @@ export function PlayerStudio({
                         if (e.key === 'Enter') handleCommitTrimText('end');
                       }}
                       aria-label="Trim end timestamp"
-                      className="w-28 min-h-[34px] rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs tabular-nums text-slate-950 focus:border-blue-600 focus:outline-none"
+                      className="w-28 min-h-[34px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 font-mono text-xs tabular-nums text-slate-950 dark:text-white focus:border-blue-600 focus:outline-none"
                     />
                     <input
                       id="trim-end-range"
@@ -2005,7 +2005,7 @@ export function PlayerStudio({
               </div>
 
               {trimTextError && (
-                <p className="text-xs font-medium text-red-700" role="alert">
+                <p className="text-xs font-medium text-red-700 dark:text-red-400" role="alert">
                   {trimTextError}
                 </p>
               )}
@@ -2016,14 +2016,14 @@ export function PlayerStudio({
           {cropMode && (
             <section
               data-testid="video-crop-panel"
-              className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4"
+              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4"
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="font-mono text-[11px] font-semibold text-blue-600">
+                  <p className="font-mono text-[11px] font-semibold text-blue-600 dark:text-blue-400">
                     Crop Region
                   </p>
-                  <h3 className="mt-0.5 text-base font-bold text-slate-950">
+                  <h3 className="mt-0.5 text-base font-bold text-slate-950 dark:text-white">
                     Drag handles on the video frame, then click Apply Crop
                   </h3>
                 </div>
@@ -2040,8 +2040,8 @@ export function PlayerStudio({
                       }}
                       className={`min-h-[34px] rounded-lg border px-2.5 font-mono text-xs font-semibold uppercase ${
                         cropAspect === preset
-                          ? 'border-slate-950 bg-slate-950 text-white'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                          ? 'border-slate-950 dark:border-blue-600 bg-slate-950 dark:bg-blue-600 text-white'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'
                       }`}
                     >
                       {preset}
@@ -2054,7 +2054,7 @@ export function PlayerStudio({
                       setCropRect(FULL_NORMALIZED_RECT);
                       setAppliedCropRect(null);
                     }}
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                   >
                     <RotateCcw className="h-3 w-3" aria-hidden="true" />
                     Full Frame
@@ -2080,19 +2080,19 @@ export function PlayerStudio({
           {(trimMode || cropMode || hasTrimSelection || hasCropSelection || exportedVideo) && (
             <section
               data-testid="video-export-panel"
-              className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4"
+              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4"
             >
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="space-y-1">
-                  <h3 className="text-sm font-bold text-slate-950">
+                  <h3 className="text-sm font-bold text-slate-950 dark:text-white">
                     Export &amp; Save Video
                   </h3>
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-slate-600 tabular-nums">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                     <span>
                       Trim: {formatPreciseTime(trimStartSec)}–{formatPreciseTime(trimEndSec)} (
                       {(trimEndSec - trimStartSec).toFixed(1)}s)
                     </span>
-                    <span aria-hidden="true" className="text-slate-300">
+                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                       ·
                     </span>
                     <span>
@@ -2102,7 +2102,7 @@ export function PlayerStudio({
                         : `Full Frame (${videoDims.width}×${videoDims.height} px)`}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Saves only the selected trim range; your full original video remains loaded in the player.
                   </p>
                 </div>
@@ -2111,7 +2111,7 @@ export function PlayerStudio({
                   <div
                     role="radiogroup"
                     aria-label="Video export engine"
-                    className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1"
+                    className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-1"
                   >
                     <button
                       type="button"
@@ -2120,8 +2120,8 @@ export function PlayerStudio({
                       onClick={() => setCropEngine('ffmpeg-mp4')}
                       className={`rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${
                         cropEngine === 'ffmpeg-mp4'
-                          ? 'bg-slate-950 text-white'
-                          : 'text-slate-600 hover:text-slate-950'
+                          ? 'bg-slate-950 dark:bg-blue-600 text-white'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
                       }`}
                     >
                       MP4 (FFmpeg)
@@ -2133,8 +2133,8 @@ export function PlayerStudio({
                       onClick={() => setCropEngine('browser-webm')}
                       className={`rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${
                         cropEngine === 'browser-webm'
-                          ? 'bg-slate-950 text-white'
-                          : 'text-slate-600 hover:text-slate-950'
+                          ? 'bg-slate-950 dark:bg-blue-600 text-white'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
                       }`}
                     >
                       WebM (Browser-Only)
@@ -2158,10 +2158,10 @@ export function PlayerStudio({
               </div>
 
               {cropExportStatus && (
-                <p className="text-xs font-medium text-blue-700">{cropExportStatus}</p>
+                <p className="text-xs font-medium text-blue-700 dark:text-blue-400">{cropExportStatus}</p>
               )}
               {cropExportError && (
-                <p className="text-xs font-medium text-red-700" role="alert">
+                <p className="text-xs font-medium text-red-700 dark:text-red-400" role="alert">
                   {cropExportError}
                 </p>
               )}
@@ -2170,7 +2170,7 @@ export function PlayerStudio({
               {exportedVideo && (
                 <div
                   data-testid="cropped-video-result"
-                  className="flex flex-col gap-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-4 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/40 dark:bg-emerald-950/30 p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex items-center gap-4 min-w-0">
                     <video
@@ -2180,11 +2180,11 @@ export function PlayerStudio({
                       className="h-24 w-40 shrink-0 rounded-lg bg-slate-950 object-contain"
                     />
                     <div className="min-w-0">
-                      <p className="flex items-center gap-1.5 text-sm font-bold text-slate-950 truncate">
-                        <Check className="h-4 w-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                      <p className="flex items-center gap-1.5 text-sm font-bold text-slate-950 dark:text-white truncate">
+                        <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
                         {exportedVideo.filename}
                       </p>
-                      <p className="mt-1 font-mono text-xs text-slate-600 tabular-nums">
+                      <p className="mt-1 font-mono text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                         {exportedVideo.width}×{exportedVideo.height} · {exportedVideo.durationSec}s ·{' '}
                         {formatBytes(exportedVideo.fileSizeBytes)}
                       </p>
@@ -2193,7 +2193,7 @@ export function PlayerStudio({
                   <a
                     href={exportedVideo.url}
                     download={exportedVideo.filename}
-                    className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
+                    className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-slate-950 dark:bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:hover:bg-blue-500 whitespace-nowrap shrink-0"
                   >
                     <Download className="h-4 w-4" aria-hidden="true" />
                     Download Saved Video
@@ -2207,14 +2207,14 @@ export function PlayerStudio({
           {capturedFrames.length > 0 && (
             <section
               data-testid="captured-frames-section"
-              className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4"
+              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-base font-bold text-slate-950">
+                  <h3 className="text-base font-bold text-slate-950 dark:text-white">
                     Captured Screenshots ({capturedFrames.length})
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Open any frame in the built-in image editor to crop, draw, annotate, or adjust colors before downloading.
                   </p>
                 </div>
@@ -2225,7 +2225,7 @@ export function PlayerStudio({
                   <article
                     key={item.id}
                     data-testid="captured-frame-card"
-                    className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white"
+                    className="flex flex-col overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950"
                   >
                     <div className="aspect-video w-full bg-slate-950">
                       <img
@@ -2235,9 +2235,9 @@ export function PlayerStudio({
                       />
                     </div>
                     <div className="flex items-center justify-between gap-2 px-3.5 py-3">
-                      <div className="min-w-0 font-mono text-xs text-slate-600 tabular-nums">
-                        <p className="font-semibold text-slate-950">{item.timestampFormatted}</p>
-                        <p className="text-[11px] text-slate-500">
+                      <div className="min-w-0 font-mono text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+                        <p className="font-semibold text-slate-950 dark:text-white">{item.timestampFormatted}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
                           {item.width}×{item.height}
                         </p>
                       </div>
@@ -2256,7 +2256,7 @@ export function PlayerStudio({
                           href={item.dataUrl}
                           download={`screenshot_${item.timestampFormatted.replace(/[:.]/g, '-')}.png`}
                           aria-label={`Download screenshot at ${item.timestampFormatted}`}
-                          className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50"
+                          className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
                         >
                           <Download className="h-3.5 w-3.5" aria-hidden="true" />
                         </a>
@@ -2266,7 +2266,7 @@ export function PlayerStudio({
                             setCapturedFrames((prev) => prev.filter((f) => f.id !== item.id))
                           }
                           aria-label={`Delete screenshot at ${item.timestampFormatted}`}
-                          className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                          className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-red-200 dark:hover:border-red-900 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 dark:hover:text-red-400"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -2281,25 +2281,25 @@ export function PlayerStudio({
       )}
 
       {/* Client-Side & Server Architecture Notes */}
-      <details className="rounded-2xl border border-slate-200 bg-white px-5 py-4 text-xs text-slate-600">
-        <summary className="cursor-pointer font-semibold text-slate-900 select-none">
+      <details className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-4 text-xs text-slate-600 dark:text-slate-300">
+        <summary className="cursor-pointer font-semibold text-slate-900 dark:text-white select-none">
           Implementation Architecture &amp; Tech Stack Notes (Client-Side vs. Server-Assisted)
         </summary>
-        <div className="mt-3 grid grid-cols-1 gap-4 border-t border-slate-100 pt-3 sm:grid-cols-3 leading-relaxed">
+        <div className="mt-3 grid grid-cols-1 gap-4 border-t border-slate-100 dark:border-slate-800 pt-3 sm:grid-cols-3 leading-relaxed">
           <div>
-            <p className="font-semibold text-slate-900">Playback, Zoom &amp; Subtitles (100% Client)</p>
+            <p className="font-semibold text-slate-900 dark:text-white">Playback, Zoom &amp; Subtitles (100% Client)</p>
             <p className="mt-1">
               HTML5 &lt;video&gt; with Object URLs for instant playback, GPU CSS transforms for 1x–3x zoom/pan, Fullscreen API, and a client-side SRT/WebVTT cue parser synced to timeupdate (plus optional server ffprobe extraction for embedded MKV/MP4 tracks).
             </p>
           </div>
           <div>
-            <p className="font-semibold text-slate-900">Screenshots &amp; Image Editor (100% Client)</p>
+            <p className="font-semibold text-slate-900 dark:text-white">Screenshots &amp; Image Editor (100% Client)</p>
             <p className="mt-1">
               Captures full-resolution video frames directly onto HTML5 Canvas 2D, then supports non-destructive undo history, crop presets, pen/arrow/box/text vector overlays, tone filters, rotate/flip, and client PNG/JPEG export.
             </p>
           </div>
           <div>
-            <p className="font-semibold text-slate-900">Video Crop &amp; Trim (Hybrid Client + FFmpeg)</p>
+            <p className="font-semibold text-slate-900 dark:text-white">Video Crop &amp; Trim (Hybrid Client + FFmpeg)</p>
             <p className="mt-1">
               Interactive crop selection &amp; trim sliders run purely in React; export offers both 100% client-side Canvas + MediaRecorder (WebM) and fast server-assisted FFmpeg H.264 MP4 encoding with audio preservation.
             </p>

@@ -123,15 +123,15 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
   const activeCaption = CAPTION_DEMOS[previewCaptionIdx];
 
   return (
-    <div className="bg-white">
-      {/* SECTION 1: Dark Obsidian Editorial Hero */}
+    <div className="bg-white dark:bg-slate-950">
+      {/* SECTION 1: Editorial Hero (Light & Dark Adaptive) */}
       <section
         ref={heroRef}
-        className="relative overflow-hidden bg-[#080C16] text-white studio-dark-grid"
+        className="relative overflow-hidden bg-slate-50 text-slate-950 dark:bg-[#080C16] dark:text-white studio-dark-grid border-b border-slate-200 dark:border-slate-900 transition-colors"
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-40 h-96 bg-radial from-blue-600/20 via-blue-900/5 to-transparent"
+          className="pointer-events-none absolute inset-x-0 -top-40 h-96 bg-radial from-blue-500/10 via-blue-400/5 to-transparent dark:from-blue-600/20 dark:via-blue-900/5"
         />
 
         <div className="mx-auto max-w-7xl px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-20 lg:px-8 lg:pt-20 lg:pb-24">
@@ -144,18 +144,18 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
               className="flex flex-col justify-between lg:col-span-6"
             >
               <div>
-                <p className="text-xs font-semibold tracking-wide text-blue-400 font-mono">
+                <p className="text-xs font-semibold tracking-wide text-blue-600 dark:text-blue-400 font-mono">
                   100% Free Local Video Production Suite
                 </p>
 
                 <h1
-                  className="mt-4 font-bold tracking-tight text-white text-balance"
+                  className="mt-4 font-bold tracking-tight text-slate-950 dark:text-white text-balance"
                   style={{ fontSize: 'clamp(2.25rem, 4.1vw, 3.65rem)', lineHeight: 1.08 }}
                 >
                   Turn tutorial videos into crisp screenshots, motion graphics, and short clips
                 </h1>
 
-                <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300">
+                <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
                   Extract clean, full-resolution UI steps from local recordings, YouTube links, or live screen capture. Search and reorder scenes, animate them in Remotion with synchronized local voice-over, and split long tutorials into ready-to-share MP4 clips.
                 </p>
 
@@ -172,7 +172,7 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
                   <button
                     type="button"
                     onClick={() => onOpenStudio({ sourceMode: 'upload', tab: 'motion' })}
-                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/70 px-5 py-3 text-sm font-semibold text-slate-100 hover:bg-slate-800 hover:border-slate-600 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-900 hover:bg-slate-100 hover:border-slate-400 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-100 dark:hover:bg-slate-800 dark:hover:border-slate-600 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
                   >
                     Scene Extractor Studio
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -180,7 +180,7 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
                 </div>
               </div>
 
-              <div className="mt-10 border-t border-slate-800/90 pt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-400 font-mono tabular-nums">
+              <div className="mt-10 border-t border-slate-200 dark:border-slate-800/90 pt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                 <span>Zero API keys or subscriptions</span>
                 <span aria-hidden="true">·</span>
                 <span>Native PNG + ZIP + PDF</span>
@@ -199,7 +199,7 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
               transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
               className="relative flex flex-col lg:col-span-6"
             >
-              <div className="relative flex-1 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 min-h-[300px] sm:min-h-[380px]">
+              <div className="relative flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 shadow-xl shadow-slate-900/10 dark:border-slate-800 dark:shadow-none min-h-[300px] sm:min-h-[380px]">
                 <motion.img
                   style={{ y: heroImageY }}
                   src={heroMotionStudioImg}
@@ -264,11 +264,11 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           className="max-w-2xl"
         >
-          <p className="text-xs font-semibold text-blue-600 font-mono">
+          <p className="text-xs font-semibold text-blue-600 dark:text-blue-400 font-mono">
             End-to-End Studio Pipeline
           </p>
           <h2
-            className="mt-2 font-bold tracking-tight text-slate-950 text-balance"
+            className="mt-2 font-bold tracking-tight text-slate-950 dark:text-white text-balance"
             style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.35rem)', lineHeight: 1.15 }}
           >
             Every studio tool built into one automated creative flow
@@ -287,21 +287,21 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
                   onClick={() => setActivePipelineIdx(idx)}
                   className={`w-full rounded-xl border p-4 text-left transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
                     isActive
-                      ? 'border-slate-950 bg-slate-950 text-white'
-                      : 'border-slate-200 bg-white text-slate-950 hover:border-slate-300 hover:bg-slate-50'
+                      ? 'border-slate-950 dark:border-blue-500 bg-slate-950 dark:bg-blue-600/20 text-white'
+                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-950 dark:text-slate-100 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={`text-sm font-bold ${
-                        isActive ? 'text-white' : 'text-slate-950'
+                        isActive ? 'text-white' : 'text-slate-950 dark:text-white'
                       }`}
                     >
                       {item.step}. {item.title}
                     </span>
                     <span
                       className={`font-mono text-[11px] tabular-nums ${
-                        isActive ? 'text-blue-300' : 'text-slate-500'
+                        isActive ? 'text-blue-300' : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       {item.metric}
@@ -309,7 +309,7 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
                   </div>
                   <p
                     className={`mt-1.5 text-xs leading-relaxed ${
-                      isActive ? 'text-slate-300' : 'text-slate-600'
+                      isActive ? 'text-slate-300' : 'text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     {item.summary}
@@ -322,7 +322,7 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
           {/* Scroll-Scaled Live Interactive Stage Preview */}
           <motion.div
             style={{ scale: pipelineFrameScale }}
-            className="lg:col-span-7 overflow-hidden rounded-2xl border border-slate-200 bg-[#0B1120] text-white"
+            className="lg:col-span-7 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#0B1120] text-white"
           >
             <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3.5 text-xs font-mono text-slate-400">
               <span>
@@ -480,7 +480,7 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
       {/* SECTION 3: Asymmetric Bento Feature Showcase */}
       <section
         id="capabilities"
-        className="scroll-mt-20 border-t border-slate-200/80 bg-slate-50/70"
+        className="scroll-mt-20 border-t border-slate-200/80 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/40"
       >
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
           <motion.div
@@ -491,11 +491,11 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
             className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
           >
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold text-blue-600 font-mono">
+              <p className="text-xs font-semibold text-blue-600 dark:text-blue-400 font-mono">
                 Complete Studio Feature Set
               </p>
               <h2
-                className="mt-2 font-bold tracking-tight text-slate-950 text-balance"
+                className="mt-2 font-bold tracking-tight text-slate-950 dark:text-white text-balance"
                 style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.35rem)', lineHeight: 1.15 }}
               >
                 Built for crisp UI capture, motion animation, filtering, and short-clip export
@@ -504,7 +504,7 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
             <button
               type="button"
               onClick={() => onOpenStudio({ sourceMode: 'youtube' })}
-              className="inline-flex min-h-[42px] items-center gap-2 self-start sm:self-auto rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[42px] items-center gap-2 self-start sm:self-auto rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
             >
               Try with YouTube URL
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -518,22 +518,22 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-              className="md:col-span-7 overflow-hidden rounded-2xl border border-slate-200 bg-white flex flex-col justify-between"
+              className="md:col-span-7 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between"
             >
               <div className="p-6 pb-4">
-                <div className="flex items-center justify-between gap-2 text-xs font-mono text-slate-500">
+                <div className="flex items-center justify-between gap-2 text-xs font-mono text-slate-500 dark:text-slate-400">
                   <span>01 · Smart Frame Selection &amp; OCR Filtering</span>
                   <span>Original aspect ratio · PNG</span>
                 </div>
-                <h3 className="mt-2 text-xl font-bold text-slate-950">
+                <h3 className="mt-2 text-xl font-bold text-slate-950 dark:text-white">
                   Captures complete UI states while discarding blur, fades, and talking heads
                 </h3>
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                   Filters out crossfade ghosts and duplicates, indexes OCR titles for keyword and timestamp filtering, and supports drag-and-drop gallery reordering before ZIP or PDF export.
                 </p>
               </div>
               <div className="px-6 pb-6">
-                <div className="overflow-hidden rounded-xl border border-slate-200 aspect-[16/9] bg-slate-950">
+                <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 aspect-[16/9] bg-slate-950">
                   <img
                     src={featureSceneCaptureImg}
                     alt="Layered sharp technical UI frames captured at original resolution"
@@ -550,17 +550,17 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.45, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="md:col-span-5 rounded-2xl border border-slate-200 bg-white p-6 flex flex-col justify-between"
+              className="md:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between gap-2 text-xs font-mono text-slate-500">
+                <div className="flex items-center justify-between gap-2 text-xs font-mono text-slate-500 dark:text-slate-400">
                   <span>02 · Remotion Motion Studio</span>
                   <span>30 FPS interactive</span>
                 </div>
-                <h3 className="mt-2 text-xl font-bold text-slate-950">
+                <h3 className="mt-2 text-xl font-bold text-slate-950 dark:text-white">
                   Four animated caption styles with live timeline speed control
                 </h3>
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                   Adjust global playback speed (0.5x–2.5x), customize transition durations, drag timeline thumbnails, and switch caption presets live.
                 </p>
               </div>
@@ -575,7 +575,7 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
                       className={`min-h-[36px] rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors duration-100 whitespace-nowrap ${
                         previewCaptionIdx === idx
                           ? 'border-blue-600 bg-blue-600 text-white'
-                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
                       }`}
                     >
                       {demo.label}
@@ -631,49 +631,49 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-              className="md:col-span-5 rounded-2xl border border-slate-200 bg-white p-6 flex flex-col justify-between"
+              className="md:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between gap-2 text-xs font-mono text-slate-500">
+                <div className="flex items-center justify-between gap-2 text-xs font-mono text-slate-500 dark:text-slate-400">
                   <span>03 · Voice-Over, Speed &amp; Filtering</span>
                   <span>Piper Neural TTS</span>
                 </div>
-                <h3 className="mt-2 text-xl font-bold text-slate-950">
+                <h3 className="mt-2 text-xl font-bold text-slate-950 dark:text-white">
                   Free synchronized narration and granular timing controls
                 </h3>
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                   Writes step captions and renders local Piper TTS narration automatically, scaling voice tempo smoothly across global or per-scene speed adjustments.
                 </p>
               </div>
 
-              <div className="mt-6 divide-y divide-slate-100 border-t border-slate-100 text-xs">
+              <div className="mt-6 divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800 text-xs">
                 <div className="flex items-center justify-between py-2.5">
-                  <span className="flex items-center gap-2 font-medium text-slate-700">
-                    <Mic className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
+                  <span className="flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
+                    <Mic className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                     Voice synthesis model
                   </span>
-                  <span className="font-mono text-slate-900">en_US-lessac-medium</span>
+                  <span className="font-mono text-slate-900 dark:text-slate-100">en_US-lessac-medium</span>
                 </div>
                 <div className="flex items-center justify-between py-2.5">
-                  <span className="flex items-center gap-2 font-medium text-slate-700">
-                    <SlidersHorizontal className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
+                  <span className="flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                     Speed scaling range
                   </span>
-                  <span className="font-mono text-slate-900 tabular-nums">0.50x – 2.50x</span>
+                  <span className="font-mono text-slate-900 dark:text-slate-100 tabular-nums">0.50x – 2.50x</span>
                 </div>
                 <div className="flex items-center justify-between py-2.5">
-                  <span className="flex items-center gap-2 font-medium text-slate-700">
-                    <Clapperboard className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
+                  <span className="flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
+                    <Clapperboard className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                     Transition window
                   </span>
-                  <span className="font-mono text-slate-900 tabular-nums">0.20s – 1.50s</span>
+                  <span className="font-mono text-slate-900 dark:text-slate-100 tabular-nums">0.20s – 1.50s</span>
                 </div>
                 <div className="flex items-center justify-between py-2.5">
-                  <span className="flex items-center gap-2 font-medium text-slate-700">
-                    <Search className="h-3.5 w-3.5 text-blue-600" aria-hidden="true" />
+                  <span className="flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
+                    <Search className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
                     Scene title search &amp; range
                   </span>
-                  <span className="font-mono text-slate-900">OCR + From/To</span>
+                  <span className="font-mono text-slate-900 dark:text-slate-100">OCR + From/To</span>
                 </div>
               </div>
             </motion.article>
@@ -684,22 +684,22 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.45, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="md:col-span-7 overflow-hidden rounded-2xl border border-slate-200 bg-white flex flex-col justify-between"
+              className="md:col-span-7 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between"
             >
               <div className="p-6 pb-4">
-                <div className="flex items-center justify-between gap-2 text-xs font-mono text-slate-500">
+                <div className="flex items-center justify-between gap-2 text-xs font-mono text-slate-500 dark:text-slate-400">
                   <span>04 · Multi-Segment Video Clipper</span>
                   <span>MP4 · Batch ZIP</span>
                 </div>
-                <h3 className="mt-2 text-xl font-bold text-slate-950">
+                <h3 className="mt-2 text-xl font-bold text-slate-950 dark:text-white">
                   Turn long tutorials into short individual clips in seconds
                 </h3>
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                   Split either your uploaded source video or your rendered motion walkthrough by detected scene boundaries, fixed 5s–60s intervals, or custom start/end timestamps—with instant browser playback and per-clip MP4 downloads.
                 </p>
               </div>
               <div className="px-6 pb-6">
-                <div className="overflow-hidden rounded-xl border border-slate-200 aspect-[16/9] bg-slate-950">
+                <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 aspect-[16/9] bg-slate-950">
                   <img
                     src={featureClipExportImg}
                     alt="Modular film reel segments representing fast multi-clip MP4 video splitting"
@@ -716,7 +716,7 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
       {/* SECTION 4: Numbered Architecture Proof Strip + Studio Launch Callout */}
       <section
         id="technical-specs"
-        className="scroll-mt-20 border-t border-slate-200/80 bg-white"
+        className="scroll-mt-20 border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-950"
       >
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 space-y-14">
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
@@ -754,16 +754,16 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.25 }}
                   transition={{ duration: 0.35, delay: idx * 0.06 }}
-                  className="border-t border-slate-200 pt-4"
+                  className="border-t border-slate-200 dark:border-slate-800 pt-4"
                 >
-                  <div className="flex items-center justify-between text-xs font-mono text-slate-500">
+                  <div className="flex items-center justify-between text-xs font-mono text-slate-500 dark:text-slate-400">
                     <span>{spec.num}</span>
-                    <Icon className="h-4 w-4 text-slate-700" aria-hidden="true" />
+                    <Icon className="h-4 w-4 text-slate-700 dark:text-slate-300" aria-hidden="true" />
                   </div>
-                  <h3 className="mt-2.5 text-sm font-bold text-slate-950">
+                  <h3 className="mt-2.5 text-sm font-bold text-slate-950 dark:text-white">
                     {spec.title}
                   </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                     {spec.detail}
                   </p>
                 </motion.div>
@@ -777,16 +777,16 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.25 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="rounded-2xl bg-[#080C16] p-8 sm:p-10 text-white studio-dark-grid border border-slate-800 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between"
+            className="rounded-2xl bg-slate-50 text-slate-950 dark:bg-[#080C16] dark:text-white studio-dark-grid border border-slate-200 dark:border-slate-800 p-8 sm:p-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between transition-colors"
           >
             <div className="max-w-2xl">
-              <p className="font-mono text-xs font-semibold text-blue-400">
+              <p className="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">
                 Ready to Create
               </p>
-              <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-white text-balance">
+              <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950 dark:text-white text-balance">
                 Open the dedicated production studio and process your first video
               </h2>
-              <p className="mt-2 text-sm text-slate-300 leading-relaxed">
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 Upload a recording up to 500 MB, paste a YouTube tutorial link, or record a browser tab directly inside the studio workspace.
               </p>
             </div>
@@ -803,7 +803,7 @@ export function LandingShowcase({ onOpenStudio }: LandingShowcaseProps) {
               <button
                 type="button"
                 onClick={() => onOpenStudio({ sourceMode: 'youtube' })}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 transition-colors whitespace-nowrap"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-900 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
               >
                 Use YouTube Link
               </button>

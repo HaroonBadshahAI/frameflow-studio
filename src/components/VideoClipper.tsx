@@ -216,18 +216,18 @@ export function VideoClipper({
   return (
     <section
       id="video-clipper"
-      className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-5"
+      className="scroll-mt-20 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] space-y-5"
     >
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="font-mono text-[11px] font-semibold text-blue-600">
+          <p className="font-mono text-[11px] font-semibold text-blue-600 dark:text-blue-400">
             Segment Splitter
           </p>
-          <h2 className="mt-0.5 text-lg font-bold text-slate-950">
+          <h2 className="mt-0.5 text-lg font-bold text-slate-950 dark:text-white">
             Video Clipper &amp; Short Segments
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Split a longer video into individual short MP4 clips by scene boundaries, fixed intervals, or custom time ranges.
           </p>
         </div>
@@ -235,7 +235,7 @@ export function VideoClipper({
         <div
           role="radiogroup"
           aria-label="Clip source video"
-          className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 shrink-0"
+          className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-1 shrink-0"
         >
           <button
             type="button"
@@ -245,8 +245,8 @@ export function VideoClipper({
             onClick={() => setSourceMode('original')}
             className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap disabled:opacity-40 ${
               sourceMode === 'original'
-                ? 'bg-slate-950 text-white'
-                : 'text-slate-600 hover:text-slate-950'
+                ? 'bg-slate-950 dark:bg-blue-600 text-white'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
             }`}
           >
             Original Video
@@ -259,8 +259,8 @@ export function VideoClipper({
             onClick={() => setSourceMode('motion')}
             className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap disabled:opacity-40 ${
               sourceMode === 'motion'
-                ? 'bg-slate-950 text-white'
-                : 'text-slate-600 hover:text-slate-950'
+                ? 'bg-slate-950 dark:bg-blue-600 text-white'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
             }`}
           >
             Motion Video
@@ -269,9 +269,9 @@ export function VideoClipper({
       </div>
 
       {/* Quick Split Presets & Custom Range */}
-      <div className="border-t border-slate-100 pt-4 space-y-3.5">
+      <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-slate-900">
+          <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
             Quick Split Presets ({formatTimestamp(Math.round(activeDurationSec * 1000))} total)
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -279,7 +279,7 @@ export function VideoClipper({
               <button
                 type="button"
                 onClick={handleApplySceneSplit}
-                className="min-h-[34px] rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100 whitespace-nowrap"
+                className="min-h-[34px] rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 whitespace-nowrap"
               >
                 Split by Scenes
               </button>
@@ -289,7 +289,7 @@ export function VideoClipper({
                 key={sec}
                 type="button"
                 onClick={() => handleApplyIntervalSplit(sec)}
-                className="min-h-[34px] rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 font-mono text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap"
+                className="min-h-[34px] rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1 font-mono text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 whitespace-nowrap"
               >
                 Every {sec}s
               </button>
@@ -309,7 +309,7 @@ export function VideoClipper({
               value={customTitle}
               onChange={(e) => setCustomTitle(e.target.value)}
               placeholder="Clip title (optional)"
-              className="w-full min-h-[40px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-sm text-slate-950 focus:bg-white focus:border-blue-600 focus:outline-none"
+              className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950 px-3 py-1.5 text-sm text-slate-950 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-blue-600 focus:outline-none"
             />
           </div>
           <div>
@@ -322,7 +322,7 @@ export function VideoClipper({
               value={customStart}
               onChange={(e) => setCustomStart(e.target.value)}
               placeholder="Start 00:00"
-              className="w-full min-h-[40px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 font-mono text-xs tabular-nums text-slate-950 focus:bg-white focus:border-blue-600 focus:outline-none"
+              className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950 px-3 py-1.5 font-mono text-xs tabular-nums text-slate-950 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:border-blue-600 focus:outline-none"
             />
           </div>
           <div>
@@ -335,13 +335,13 @@ export function VideoClipper({
               value={customEnd}
               onChange={(e) => setCustomEnd(e.target.value)}
               placeholder="End 00:10"
-              className="w-full min-h-[40px] rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 font-mono text-xs tabular-nums text-slate-950 focus:bg-white focus:border-blue-600 focus:outline-none"
+              className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950 px-3 py-1.5 font-mono text-xs tabular-nums text-slate-950 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:border-blue-600 focus:outline-none"
             />
           </div>
           <button
             type="button"
             onClick={handleAddCustomRange}
-            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 whitespace-nowrap"
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             Add Clip
@@ -349,7 +349,7 @@ export function VideoClipper({
         </div>
 
         {formError && (
-          <p className="text-xs font-medium text-red-700" role="alert">
+          <p className="text-xs font-medium text-red-700 dark:text-red-400" role="alert">
             {formError}
           </p>
         )}
@@ -357,9 +357,9 @@ export function VideoClipper({
 
       {/* Queued Clip Segments */}
       {draftRanges.length > 0 && (
-        <div className="border-t border-slate-100 pt-4 space-y-3">
+        <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-900">
+            <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
               Clip Queue ({draftRanges.length} segments)
             </span>
             <button
@@ -379,14 +379,14 @@ export function VideoClipper({
             </button>
           </div>
 
-          <div className="divide-y divide-slate-100 border-t border-b border-slate-100">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 border-t border-b border-slate-100 dark:border-slate-800">
             {draftRanges.map((range, idx) => (
               <div
                 key={`${idx}-${range.startSec}-${range.endSec}`}
                 className="flex flex-wrap items-center justify-between gap-3 py-2.5"
               >
                 <div className="flex flex-1 items-center gap-2.5 min-w-[200px]">
-                  <span className="font-mono text-xs font-semibold text-slate-500 tabular-nums">
+                  <span className="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                     #{String(idx + 1).padStart(2, '0')}
                   </span>
                   <input
@@ -395,11 +395,11 @@ export function VideoClipper({
                     value={range.title}
                     onChange={(e) => updateRangeTitle(idx, e.target.value)}
                     aria-label={`Clip ${idx + 1} title`}
-                    className="min-w-0 flex-1 rounded-lg border border-transparent px-2 py-1 text-sm font-medium text-slate-950 hover:border-slate-200 focus:border-blue-600 focus:outline-none"
+                    className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-slate-950 dark:text-slate-100 hover:border-slate-200 dark:hover:border-slate-700 focus:border-blue-600 focus:outline-none"
                   />
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="font-mono text-xs text-slate-600 tabular-nums">
+                  <span className="font-mono text-xs text-slate-600 dark:text-slate-400 tabular-nums">
                     {formatTimestamp(Math.round(range.startSec * 1000))} –{' '}
                     {formatTimestamp(Math.round(range.endSec * 1000))} ·{' '}
                     {(range.endSec - range.startSec).toFixed(1)}s
@@ -408,7 +408,7 @@ export function VideoClipper({
                     type="button"
                     aria-label={`Remove clip ${idx + 1}`}
                     onClick={() => removeRange(idx)}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-red-600"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-red-600 dark:hover:text-red-400"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -423,21 +423,21 @@ export function VideoClipper({
       {clips.length > 0 && (
         <div
           data-testid="generated-clips-section"
-          className="border-t border-slate-100 pt-5 space-y-4"
+          className="border-t border-slate-100 dark:border-slate-800 pt-5 space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-slate-950">
+              <h3 className="text-sm font-bold text-slate-950 dark:text-white">
                 Ready Video Clips ({clips.length})
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Preview or download any short clip individually, or export all as a ZIP.
               </p>
             </div>
             <a
               href={`/api/jobs/${jobId}/clips/download/zip`}
               download
-              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap shrink-0"
             >
               <FileArchive className="h-4 w-4" aria-hidden="true" />
               Download All Clips (ZIP)
@@ -445,7 +445,7 @@ export function VideoClipper({
           </div>
 
           {clipDeleteError && (
-            <p className="text-xs font-medium text-red-700" role="alert">
+            <p className="text-xs font-medium text-red-700 dark:text-red-400" role="alert">
               {clipDeleteError}
             </p>
           )}
@@ -455,7 +455,7 @@ export function VideoClipper({
               <article
                 key={clip.id}
                 data-testid="generated-clip-card"
-                className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white"
+                className="flex flex-col overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950"
               >
                 <div className="aspect-video w-full bg-slate-950">
                   <video
@@ -471,11 +471,11 @@ export function VideoClipper({
                   <div className="min-w-0">
                     <p
                       title={clip.title}
-                      className="truncate text-sm font-semibold text-slate-950"
+                      className="truncate text-sm font-semibold text-slate-950 dark:text-white"
                     >
                       {clip.title}
                     </p>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500 font-mono tabular-nums">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                       <span>
                         {formatTimestamp(Math.round(clip.startSec * 1000))}–
                         {formatTimestamp(Math.round(clip.endSec * 1000))}
@@ -491,7 +491,7 @@ export function VideoClipper({
                       href={clip.downloadUrl}
                       download={clip.filename}
                       aria-label={`Download ${clip.title}`}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 whitespace-nowrap shrink-0"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-slate-950 dark:bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:hover:bg-blue-500 whitespace-nowrap shrink-0"
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
                       MP4
@@ -502,7 +502,7 @@ export function VideoClipper({
                       onClick={() => void handleDeleteGeneratedClip(clip)}
                       aria-label={`Delete ${clip.title}`}
                       title="Remove clip from downloads"
-                      className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 transition-colors"
+                      className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:border-red-200 dark:hover:border-red-800 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-40 transition-colors"
                     >
                       {deletingClipFilename === clip.filename ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
