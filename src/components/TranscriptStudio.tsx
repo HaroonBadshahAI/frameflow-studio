@@ -18,10 +18,16 @@ import {
   Plus,
   Search,
   Subtitles,
+  Terminal,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
+import {
+  appendAgentLog,
+  deriveTranscriptAgentSteps,
+  formatElapsedMs,
+} from '../lib/agentRuntime';
 import { startBatchMediaJob } from '../lib/chunkedUpload';
 import {
   exportTranscriptByFormat,
@@ -29,12 +35,15 @@ import {
   WHISPER_LANGUAGE_OPTIONS,
 } from '../lib/subtitles';
 import type {
+  AgentLogEntry,
+  AgentQueueItem,
   TranscriptBatchJobEvent,
   TranscriptCueItem,
   TranscriptExportFormat,
   TranscriptFileItem,
   TranscriptTrackItem,
 } from '../types/extraction';
+import { AgentRuntimePanel } from './AgentRuntimePanel';
 
 interface TranscriptStudioProps {
   initialVideoFile?: File | null;
@@ -64,6 +73,9 @@ export function TranscriptStudio({ initialVideoFile }: TranscriptStudioProps) {
   const [isRunning, setIsRunning] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [uploadMessage, setUploadMessage] = useState<string | null>(null);
+  const [clientStartedAt, setClientStartedAt] = useState<number | undefined>(undefined);
+  const [uploadLogs, setUploadLogs] = useState<AgentLogEntry[]>([]);
+  const [showCompletedTrace, setShowCompletedTrace] = useState(false);
   const [jobEvent, setJobEvent] = useState<TranscriptBatchJobEvent | null>(null);
   const [editableItems, setEditableItems] = useState<TranscriptFileItem[]>([]);
   const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
@@ -72,6 +84,7 @@ export function TranscriptStudio({ initialVideoFile }: TranscriptStudioProps) {
   const [subtitleOnly, setSubtitleOnly] = useState(false);
   const [batchFormat, setBatchFormat] = useState<TranscriptExportFormat>('srt');
   const [copiedNotice, setCopiedNotice] = useState<string | null>(null);
+  const [deletingItemId, setDeletingItemId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const clearPoll = () => {
@@ -190,13 +203,19 @@ export function TranscriptStudio({ initialVideoFile }: TranscriptStudioProps) {
     const controller = new AbortController();
     abortRef.current = controller;
 
+    const startedAt = Date.now();
+    const prepMessage = `Preparing ${queuedFiles.length} file${queuedFiles.length === 1 ? '' : 's'}…`;
+
     setErrorMsg(null);
     setJobEvent(null);
+    setShowCompletedTrace(false);
+    setClientStartedAt(startedAt);
+    setUploadLogs(appendAgentLog([], prepMessage, 'info', 0));
     setEditableItems([]);
     setSelectedFileId(null);
     setIsRunning(true);
     setUploadProgress(5);
-    setUploadMessage(`Preparing ${queuedFiles.length} file${queuedFiles.length === 1 ? '' : 's'}…`);
+    setUploadMessage(prepMessage);
 
     try {
       const jobId = await startBatchMediaJob({
@@ -208,6 +227,9 @@ export function TranscriptStudio({ initialVideoFile }: TranscriptStudioProps) {
         onProgress: (info) => {
           setUploadProgress(Math.max(4, info.progress));
           setUploadMessage(info.message);
+          setUploadLogs((prev) =>
+            appendAgentLog(prev, info.message, 'info', Math.max(0, Date.now() - startedAt))
+          );
         },
       });
 
@@ -303,6 +325,37 @@ export function TranscriptStudio({ initialVideoFile }: TranscriptStudioProps) {
         };
       })
     );
+  };
+
+  const handleDeleteFileItem = async (itemId: string) => {
+    if (deletingItemId || isRunning) return;
+    setDeletingItemId(itemId);
+    setErrorMsg(null);
+    try {
+      if (jobEvent?.jobId) {
+        const res = await fetch(
+          `/api/transcript/jobs/${jobEvent.jobId}/items/${encodeURIComponent(itemId)}`,
+          { method: 'DELETE' }
+        );
+        if (res.ok) {
+          const payload = (await res.json()) as TranscriptBatchJobEvent;
+          setJobEvent(payload);
+        }
+      }
+      setEditableItems((prev) => {
+        const next = prev.filter((item) => item.id !== itemId);
+        setSelectedFileId((curr) =>
+          curr === itemId ? (next[0]?.id ?? null) : curr
+        );
+        return next;
+      });
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Unable to remove transcript file.'
+      );
+    } finally {
+      setDeletingItemId(null);
+    }
   };
 
   const triggerSingleExport = (fmt: TranscriptExportFormat) => {
@@ -410,6 +463,51 @@ export function TranscriptStudio({ initialVideoFile }: TranscriptStudioProps) {
   const readyCount = editableItems.filter(
     (i) => i.status === 'ready' && i.tracks.length > 0
   ).length;
+
+  const transcriptRuntimeSteps = useMemo(
+    () => deriveTranscriptAgentSteps(jobEvent, uploadProgress, queuedFiles.length),
+    [jobEvent, queuedFiles.length, uploadProgress]
+  );
+
+  const transcriptQueueItems = useMemo<AgentQueueItem[]>(() => {
+    if (jobEvent && jobEvent.items.length > 0) {
+      return jobEvent.items.map((item) => ({
+        id: item.id,
+        label: item.originalName,
+        metric:
+          item.status === 'ready'
+            ? `${item.tracks[0]?.cues.length ?? 0} cues`
+            : item.status === 'failed'
+              ? 'Failed'
+              : item.status === 'transcribing'
+                ? 'Whisper ASR'
+                : item.status === 'probing'
+                  ? 'Probing'
+                  : 'Queued',
+        status:
+          item.status === 'ready'
+            ? 'done'
+            : item.status === 'failed'
+              ? 'failed'
+              : item.status === 'transcribing' || item.status === 'probing'
+                ? 'active'
+                : 'remaining',
+      }));
+    }
+    return queuedFiles.map((f, idx) => ({
+      id: `queued-tr-${idx}-${f.name}`,
+      label: f.name,
+      metric: uploadProgress !== null ? 'Uploading' : 'Queued',
+      status: uploadProgress !== null && idx === 0 ? 'active' : 'remaining',
+    }));
+  }, [jobEvent, queuedFiles, uploadProgress]);
+
+  const transcriptLastTs = useMemo(() => {
+    const logs = jobEvent?.logs;
+    if (logs && logs.length > 0) return logs[logs.length - 1].ts;
+    if (jobEvent?.startedAt) return formatElapsedMs(Math.max(0, Date.now() - jobEvent.startedAt));
+    return undefined;
+  }, [jobEvent]);
 
   return (
     <section id="transcript-studio" className="space-y-6">
@@ -609,35 +707,24 @@ export function TranscriptStudio({ initialVideoFile }: TranscriptStudioProps) {
           )}
 
           {(isRunning || uploadProgress !== null) && (
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <Loader2 className="h-4 w-4 animate-spin text-blue-600 dark:text-blue-400" aria-hidden="true" />
-                  <span className="text-sm font-bold text-slate-950 dark:text-white">
-                    {uploadMessage || jobEvent?.message || 'Processing transcript batch…'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                    {uploadProgress ?? jobEvent?.progress ?? 0}%
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleCancel()}
-                    className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    Cancel
-                  </button>
-                </div>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                <div
-                  className="h-full bg-blue-600 transition-all duration-300"
-                  style={{ width: `${Math.max(4, uploadProgress ?? jobEvent?.progress ?? 4)}%` }}
-                />
-              </div>
-            </div>
+            <AgentRuntimePanel
+              agentName="Subtitle & Whisper ASR Agent"
+              headline={uploadMessage || jobEvent?.message || 'Processing transcript batch…'}
+              substatus={
+                uploadProgress !== null
+                  ? `Uploading ${queuedFiles.length} media file${queuedFiles.length === 1 ? '' : 's'}`
+                  : `${readyCount} of ${Math.max(queuedFiles.length, jobEvent?.items.length ?? 0)} transcribed`
+              }
+              progress={uploadProgress ?? jobEvent?.progress ?? 4}
+              startedAt={jobEvent?.startedAt ?? clientStartedAt}
+              status="running"
+              steps={transcriptRuntimeSteps}
+              queueItems={transcriptQueueItems}
+              queueTitle="Transcription Queue"
+              logs={jobEvent?.logs && jobEvent.logs.length > 0 ? jobEvent.logs : uploadLogs}
+              onCancel={() => void handleCancel()}
+              testId="transcript-runtime-panel"
+            />
           )}
 
           {editableItems.length > 0 ? (
@@ -648,20 +735,53 @@ export function TranscriptStudio({ initialVideoFile }: TranscriptStudioProps) {
                   {editableItems.map((item) => {
                     const active = selectedFile?.id === item.id;
                     return (
-                      <button
+                      <div
                         key={item.id}
-                        type="button"
-                        onClick={() => setSelectedFileId(item.id)}
-                        className={`min-h-[36px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors max-w-[200px] truncate ${
+                        className={`inline-flex items-center rounded-xl border transition-colors ${
                           active
                             ? 'border-slate-950 dark:border-blue-600 bg-slate-950 dark:bg-blue-600 text-white'
-                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                         }`}
                       >
-                        {item.originalName}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedFileId(item.id)}
+                          className="min-h-[36px] pl-3 pr-1.5 py-1.5 text-xs font-semibold max-w-[180px] truncate text-left"
+                        >
+                          {item.originalName}
+                        </button>
+                        {!isRunning && (
+                          <button
+                            type="button"
+                            data-testid="transcript-delete-file-btn"
+                            disabled={deletingItemId === item.id}
+                            onClick={() => void handleDeleteFileItem(item.id)}
+                            aria-label={`Remove ${item.originalName}`}
+                            title="Remove file from transcript results and batch ZIP"
+                            className={`mr-1 flex h-6 w-6 items-center justify-center rounded-lg transition-colors disabled:opacity-40 ${
+                              active
+                                ? 'text-slate-300 hover:bg-white/15 hover:text-white'
+                                : 'text-slate-400 hover:bg-red-50 dark:hover:bg-red-950/60 hover:text-red-600 dark:hover:text-red-400'
+                            }`}
+                          >
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
                     );
                   })}
+                  {!isRunning && jobEvent && (
+                    <button
+                      type="button"
+                      data-testid="transcript-trace-toggle"
+                      onClick={() => setShowCompletedTrace((prev) => !prev)}
+                      className="inline-flex min-h-[32px] items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                    >
+                      <Terminal className="h-3 w-3 text-blue-600 dark:text-cyan-400" aria-hidden="true" />
+                      {showCompletedTrace ? 'Hide Runtime Trace' : 'Runtime Trace'}
+                      {transcriptLastTs ? ` (${transcriptLastTs})` : ''}
+                    </button>
+                  )}
                 </div>
 
                 {readyCount > 0 && (
@@ -689,6 +809,22 @@ export function TranscriptStudio({ initialVideoFile }: TranscriptStudioProps) {
                   </div>
                 )}
               </div>
+
+              {!isRunning && showCompletedTrace && jobEvent && (
+                <AgentRuntimePanel
+                  agentName="Subtitle & Whisper ASR Agent"
+                  headline={jobEvent.message}
+                  progress={100}
+                  startedAt={jobEvent.startedAt}
+                  status={jobEvent.stage === 'failed' ? 'failed' : 'completed'}
+                  steps={transcriptRuntimeSteps}
+                  queueItems={transcriptQueueItems}
+                  queueTitle="Processed Media Tracks"
+                  logs={jobEvent.logs}
+                  compact
+                  testId="transcript-completed-trace"
+                />
+              )}
 
               {selectedFile && selectedFile.status === 'failed' ? (
                 <p className="text-xs font-medium text-red-700 dark:text-red-400">

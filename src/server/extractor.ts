@@ -27,7 +27,9 @@ import {
   removeSceneByFilename,
 } from '../lib/sceneFilter.ts';
 import { formatTimestamp, parseYouTubeUrl } from '../lib/youtube.ts';
+import { appendAgentLog } from '../lib/agentRuntime.ts';
 import type {
+  AgentLogEntry,
   ExtractionErrorInfo,
   ExtractionOptions,
   ExtractedScene,
@@ -161,10 +163,24 @@ function scheduleCleanup(job: ExtractionJobRecord): void {
 }
 
 function emitProgress(job: ExtractionJobRecord, patch: Partial<JobProgressEvent>): void {
+  const startedAt = job.latestEvent.startedAt ?? job.createdAt;
+  const elapsedMs = Math.max(0, Date.now() - startedAt);
+  const level: AgentLogEntry['level'] =
+    patch.stage === 'completed'
+      ? 'done'
+      : patch.stage === 'failed'
+        ? 'warn'
+        : 'info';
+  const nextLogs = patch.message
+    ? appendAgentLog(job.latestEvent.logs, patch.message, level, elapsedMs)
+    : job.latestEvent.logs;
+
   job.latestEvent = {
     ...job.latestEvent,
     ...patch,
     jobId: job.jobId,
+    startedAt,
+    logs: nextLogs,
   };
   job.emitter.emit('progress', job.latestEvent);
 }
@@ -938,6 +954,8 @@ export function createJobWorkspace(): ExtractionJobRecord {
   const clipsDir = path.join(jobDir, 'clips');
   fs.mkdirSync(jobDir, { recursive: true });
 
+  const createdAt = Date.now();
+  const initialMsg = 'Initializing scene extraction pipeline…';
   const record: ExtractionJobRecord = {
     jobId,
     jobDir,
@@ -945,12 +963,14 @@ export function createJobWorkspace(): ExtractionJobRecord {
     clipsDir,
     emitter: new EventEmitter(),
     cancelled: false,
-    createdAt: Date.now(),
+    createdAt,
     latestEvent: {
       jobId,
       stage: 'queued',
       progress: 1,
-      message: 'Initializing scene extraction pipeline…',
+      message: initialMsg,
+      startedAt: createdAt,
+      logs: appendAgentLog([], initialMsg, 'info', 0),
     },
   };
 
@@ -1147,6 +1167,8 @@ export function completeChunkedUpload(
 
   const scenesDir = path.join(session.jobDir, 'scenes');
   const clipsDir = path.join(session.jobDir, 'clips');
+  const createdAt = Date.now();
+  const initialMsg = 'Initializing scene extraction pipeline…';
   const job: ExtractionJobRecord = {
     jobId: uploadId,
     jobDir: session.jobDir,
@@ -1154,12 +1176,14 @@ export function completeChunkedUpload(
     clipsDir,
     emitter: new EventEmitter(),
     cancelled: false,
-    createdAt: Date.now(),
+    createdAt,
     latestEvent: {
       jobId: uploadId,
       stage: 'queued',
       progress: 22,
-      message: 'Initializing scene extraction pipeline…',
+      message: initialMsg,
+      startedAt: createdAt,
+      logs: appendAgentLog([], initialMsg, 'info', 0),
     },
   };
 

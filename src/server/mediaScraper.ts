@@ -15,10 +15,13 @@ import {
   isPublicIpAddress,
   parseBulkUrls,
   parseRobotsTxt,
+  removeScrapedAssetsByIds,
   type RobotsRule,
   validatePublicHttpUrl,
 } from '../lib/scraperFilters.ts';
+import { appendAgentLog } from '../lib/agentRuntime.ts';
 import type {
+  AgentLogEntry,
   ScrapedMediaAsset,
   ScrapedMediaFormat,
   ScrapedMediaType,
@@ -506,14 +509,45 @@ async function runWithConcurrency<T>(
   await Promise.all(runners);
 }
 
+function pushScraperLog(
+  job: ScraperJobRecord,
+  message: string,
+  level: AgentLogEntry['level'] = 'info'
+): void {
+  const startedAt = job.latestEvent.startedAt ?? Date.now();
+  const elapsedMs = Math.max(0, Date.now() - startedAt);
+  job.latestEvent = {
+    ...job.latestEvent,
+    startedAt,
+    logs: appendAgentLog(job.latestEvent.logs, message, level, elapsedMs),
+  };
+}
+
 function updateScraperSnapshot(
   job: ScraperJobRecord,
-  patch: Partial<ScraperJobEvent>
+  patch: Partial<ScraperJobEvent>,
+  explicitLevel?: AgentLogEntry['level']
 ): void {
+  const startedAt = job.latestEvent.startedAt ?? Date.now();
+  const elapsedMs = Math.max(0, Date.now() - startedAt);
+  const nextLevel: AgentLogEntry['level'] =
+    explicitLevel ??
+    (patch.stage === 'completed'
+      ? 'done'
+      : patch.stage === 'failed' || patch.stage === 'cancelled'
+        ? 'warn'
+        : 'info');
+
+  const nextLogs = patch.message
+    ? appendAgentLog(job.latestEvent.logs, patch.message, nextLevel, elapsedMs)
+    : job.latestEvent.logs;
+
   job.latestEvent = {
     ...job.latestEvent,
     ...patch,
     jobId: job.jobId,
+    startedAt,
+    logs: nextLogs,
   };
 }
 
@@ -847,6 +881,11 @@ async function runScraperJob(job: ScraperJobRecord): Promise<void> {
           discoveredLinksCount: result.subPageUrls.length,
           depth: entry.depth,
         };
+        pushScraperLog(
+          job,
+          `✓ ${new URL(result.finalUrl).hostname} — ${result.candidates.length} media resource${result.candidates.length === 1 ? '' : 's'}`,
+          'done'
+        );
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : 'Unable to fetch webpage.';
         if (isSingleSeed) {
@@ -859,6 +898,7 @@ async function runScraperJob(job: ScraperJobRecord): Promise<void> {
           depth: entry.depth,
           error: errMsg,
         };
+        pushScraperLog(job, `! ${pageRecords[entry.index].url}: ${errMsg}`, 'warn');
       }
 
       refreshPageProgress(
@@ -910,6 +950,7 @@ async function runScraperJob(job: ScraperJobRecord): Promise<void> {
     updateScraperSnapshot(job, {
       stage: 'probing',
       progress: 72,
+      probedCount: 0,
       finalUrl: firstSuccessPage?.finalUrl,
       pageTitle: summaryTitle,
       totalPages: pageRecords.length,
@@ -922,6 +963,7 @@ async function runScraperJob(job: ScraperJobRecord): Promise<void> {
 
     const probedAssets: ScrapedMediaAsset[] = [];
     let videoProbes = 0;
+    let probedDone = 0;
 
     await runWithConcurrency(deduped, 6, async (asset) => {
       if (job.cancelled) return;
@@ -933,6 +975,20 @@ async function runScraperJob(job: ScraperJobRecord): Promise<void> {
         if (shouldDeepProbe) videoProbes++;
         const probed = await probeVideoAsset(asset, shouldDeepProbe);
         if (probed) probedAssets.push(probed);
+      }
+      probedDone++;
+      if (!job.cancelled) {
+        const shouldEmitLog = probedDone === deduped.length || probedDone % 4 === 0;
+        updateScraperSnapshot(job, {
+          stage: 'probing',
+          probedCount: probedDone,
+          progress: Math.min(97, 72 + Math.round((probedDone / deduped.length) * 25)),
+          ...(shouldEmitLog
+            ? {
+                message: `Inspected ${probedDone} of ${deduped.length} assets (${deduped.length - probedDone} remaining)…`,
+              }
+            : {}),
+        });
       }
     });
 
@@ -1059,6 +1115,12 @@ export function startScraperJob(
   }
 
   const jobId = crypto.randomUUID();
+  const startedAt = Date.now();
+  const initialMessage =
+    validTargetUrls.length > 1
+      ? `Preparing bulk scan of ${validTargetUrls.length} links…`
+      : 'Preparing webpage scan…';
+
   const job: ScraperJobRecord = {
     jobId,
     cancelled: false,
@@ -1070,17 +1132,17 @@ export function startScraperJob(
       jobId,
       stage: 'queued',
       progress: 4,
-      message:
-        validTargetUrls.length > 1
-          ? `Preparing bulk scan of ${validTargetUrls.length} links…`
-          : 'Preparing webpage scan…',
+      message: initialMessage,
       targetUrl: validTargetUrls[0],
       targetUrls: validTargetUrls,
       crawlSubPages: options.crawlSubPages,
       totalPages: initialPages.length,
       completedPages: initialPages.filter((p) => p.status === 'failed').length,
+      probedCount: 0,
       pages: initialPages,
       assets: [],
+      startedAt,
+      logs: appendAgentLog([], initialMessage, 'info', 0),
     },
   };
 
@@ -1115,6 +1177,57 @@ export function deleteScraperJob(jobId: string): boolean {
   if (job.cleanupTimer) clearTimeout(job.cleanupTimer);
   scraperJobs.delete(jobId);
   return true;
+}
+
+export function deleteScrapedAssets(
+  jobId: string,
+  assetIds: string[]
+): {
+  deletedCount: number;
+  assets?: ScrapedMediaAsset[];
+  message?: string;
+  error?: string;
+} {
+  const job = getScraperJob(jobId);
+  if (!job) {
+    return { deletedCount: 0, error: 'Scraper session not found or expired.' };
+  }
+
+  let deletedCount = 0;
+  for (const id of assetIds) {
+    if (job.assetsById.delete(id)) {
+      deletedCount++;
+    }
+  }
+
+  if (deletedCount === 0) {
+    return { deletedCount: 0, error: 'Scraped media asset not found.' };
+  }
+
+  const remainingAssets = removeScrapedAssetsByIds(job.latestEvent.assets, assetIds);
+  const imgCount = remainingAssets.filter((a) => a.mediaType === 'image').length;
+  const vidCount = remainingAssets.filter((a) => a.mediaType === 'video').length;
+  const succeededPages = job.latestEvent.pages.filter((p) => p.status === 'completed').length;
+  const totalPages = job.latestEvent.pages.length;
+
+  const message =
+    remainingAssets.length === 0
+      ? 'All scraped media assets were removed.'
+      : totalPages > 1
+        ? `Discovered ${imgCount} image${imgCount === 1 ? '' : 's'} and ${vidCount} video clip${vidCount === 1 ? '' : 's'} across ${succeededPages}/${totalPages} pages.`
+        : `Discovered ${imgCount} image${imgCount === 1 ? '' : 's'} and ${vidCount} video clip${vidCount === 1 ? '' : 's'}.`;
+
+  job.latestEvent = {
+    ...job.latestEvent,
+    assets: remainingAssets,
+    message,
+  };
+
+  return {
+    deletedCount,
+    assets: remainingAssets,
+    message,
+  };
 }
 
 async function fetchSafeAssetBuffer(asset: ScrapedMediaAsset): Promise<{

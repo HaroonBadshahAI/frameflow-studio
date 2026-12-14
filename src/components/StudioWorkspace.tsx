@@ -419,6 +419,7 @@ export function StudioWorkspace({
                   isProcessing={isProcessing}
                   defaultIncludeVoiceOver={options.includeVoiceOver}
                   onGenerateMotion={onGenerateMotion}
+                  onDeleteScene={onDeleteScene}
                 />
               )}
 

@@ -9,7 +9,9 @@ import {
   exportTranscriptByFormat,
   parseSubtitleText,
 } from '../lib/subtitles.ts';
+import { appendAgentLog } from '../lib/agentRuntime.ts';
 import type {
+  AgentLogEntry,
   TranscriptBatchJobEvent,
   TranscriptCueItem,
   TranscriptExportFormat,
@@ -84,12 +86,28 @@ function sanitizeEventItems(items: InternalTranscriptItem[]): TranscriptFileItem
 
 function syncTranscriptSnapshot(
   job: TranscriptBatchJobRecord,
-  patch?: Partial<TranscriptBatchJobEvent>
+  patch?: Partial<TranscriptBatchJobEvent>,
+  explicitLevel?: AgentLogEntry['level']
 ): void {
+  const startedAt = job.latestEvent.startedAt ?? Date.now();
+  const elapsedMs = Math.max(0, Date.now() - startedAt);
+  const nextLevel: AgentLogEntry['level'] =
+    explicitLevel ??
+    (patch?.stage === 'completed'
+      ? 'done'
+      : patch?.stage === 'failed' || patch?.stage === 'cancelled'
+        ? 'warn'
+        : 'info');
+  const nextLogs = patch?.message
+    ? appendAgentLog(job.latestEvent.logs, patch.message, nextLevel, elapsedMs)
+    : job.latestEvent.logs;
+
   job.latestEvent = {
     ...job.latestEvent,
     ...patch,
     jobId: job.jobId,
+    startedAt,
+    logs: nextLogs,
     items: sanitizeEventItems(job.items),
   };
 }
@@ -378,6 +396,16 @@ async function processTranscriptItem(
           cues: emb.cues,
         });
       }
+      if (embedded.length > 0) {
+        syncTranscriptSnapshot(
+          job,
+          {
+            stage: 'processing',
+            message: `✓ Extracted ${embedded.length} embedded subtitle track${embedded.length === 1 ? '' : 's'} from "${item.originalName}"`,
+          },
+          'done'
+        );
+      }
     }
   }
 
@@ -486,20 +514,32 @@ async function runTranscriptBatchJob(job: TranscriptBatchJobRecord): Promise<voi
     const item = job.items[idx];
     try {
       await processTranscriptItem(job, item, idx, total);
+      syncTranscriptSnapshot(
+        job,
+        {
+          stage: 'processing',
+          progress: Math.round(((idx + 1) / total) * 100),
+          message: `✓ Ready: "${item.originalName}" (${item.tracks[0]?.cues.length ?? 0} timed cues)`,
+        },
+        'done'
+      );
     } catch (err) {
       item.status = 'failed';
       item.progress = 0;
       item.error = err instanceof Error ? err.message : 'Transcript extraction failed.';
       item.message = item.error;
+      syncTranscriptSnapshot(
+        job,
+        {
+          stage: 'processing',
+          progress: Math.round(((idx + 1) / total) * 100),
+          message: `! "${item.originalName}": ${item.error}`,
+        },
+        'warn'
+      );
     } finally {
       cleanupInputArtifacts(item);
     }
-
-    syncTranscriptSnapshot(job, {
-      stage: 'processing',
-      progress: Math.round(((idx + 1) / total) * 100),
-      message: `Completed ${idx + 1} of ${total} file${total === 1 ? '' : 's'}…`,
-    });
   }
 
   if (job.cancelled) {
@@ -556,6 +596,8 @@ export function startTranscriptBatchJob(params: {
     cleanupDir: src.cleanupDir,
   }));
 
+  const startedAt = Date.now();
+  const initialMsg = `Queued ${items.length} file${items.length === 1 ? '' : 's'} for subtitle & transcript extraction…`;
   const job: TranscriptBatchJobRecord = {
     jobId,
     jobDir,
@@ -567,8 +609,10 @@ export function startTranscriptBatchJob(params: {
       jobId,
       stage: 'queued',
       progress: 2,
-      message: `Queued ${items.length} file${items.length === 1 ? '' : 's'} for subtitle & transcript extraction…`,
+      message: initialMsg,
       items: [],
+      startedAt,
+      logs: appendAgentLog([], initialMsg, 'info', 0),
     },
   };
 
@@ -628,6 +672,39 @@ export function deleteTranscriptBatchJob(jobId: string): boolean {
     // Ignore
   }
   return true;
+}
+
+export function deleteTranscriptItem(
+  jobId: string,
+  itemId: string
+): { deleted: boolean; event?: TranscriptBatchJobEvent; error?: string } {
+  const job = getTranscriptBatchJob(jobId);
+  if (!job) {
+    return { deleted: false, error: 'Transcript extraction job not found or expired.' };
+  }
+
+  const idx = job.items.findIndex((item) => item.id === itemId);
+  if (idx === -1) {
+    return { deleted: false, error: 'Transcript file item not found.' };
+  }
+
+  const [removed] = job.items.splice(idx, 1);
+  cleanupInputArtifacts(removed);
+
+  const sanitizedItems = sanitizeEventItems(job.items);
+  const readyCount = sanitizedItems.filter((i) => i.status === 'ready').length;
+  const message =
+    sanitizedItems.length === 0
+      ? 'All extracted transcript files were removed.'
+      : `Extracted transcripts for ${readyCount} of ${sanitizedItems.length} file${sanitizedItems.length === 1 ? '' : 's'}.`;
+
+  job.latestEvent = {
+    ...job.latestEvent,
+    items: sanitizedItems,
+    message,
+  };
+
+  return { deleted: true, event: job.latestEvent };
 }
 
 export function streamTranscriptZipArchive(params: {

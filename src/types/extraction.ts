@@ -169,11 +169,35 @@ export interface ExtractionErrorInfo {
   };
 }
 
+export interface AgentLogEntry {
+  id: string;
+  ts: string;
+  level: 'info' | 'done' | 'warn';
+  message: string;
+}
+
+export interface AgentStepItem {
+  id: string;
+  label: string;
+  detail?: string;
+  status: 'done' | 'active' | 'remaining' | 'failed';
+}
+
+export interface AgentQueueItem {
+  id: string;
+  label: string;
+  sublabel?: string;
+  metric?: string;
+  status: 'done' | 'active' | 'remaining' | 'failed';
+}
+
 export interface JobProgressEvent {
   jobId: string;
   stage: JobStage;
   progress: number; // 0-100
   message: string;
+  startedAt?: number;
+  logs?: AgentLogEntry[];
   framesAnalyzed?: number;
   totalFramesEstimated?: number;
   scenesExtracted?: number;
@@ -221,6 +245,8 @@ export interface AudioBatchJobEvent {
   stage: 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled';
   progress: number;
   message: string;
+  startedAt?: number;
+  logs?: AgentLogEntry[];
   items: AudioItemResult[];
   zipDownloadUrl?: string;
   error?: string;
@@ -270,6 +296,8 @@ export interface TranscriptBatchJobEvent {
   stage: 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled';
   progress: number;
   message: string;
+  startedAt?: number;
+  logs?: AgentLogEntry[];
   items: TranscriptFileItem[];
   error?: string;
 }
@@ -345,7 +373,10 @@ export interface ScraperJobEvent {
   crawlSubPages?: boolean;
   totalPages: number;
   completedPages: number;
+  probedCount?: number;
   totalRawAssetsBeforeDedup?: number;
+  startedAt?: number;
+  logs?: AgentLogEntry[];
   pages: ScraperPageResult[];
   assets: ScrapedMediaAsset[];
   error?: string;

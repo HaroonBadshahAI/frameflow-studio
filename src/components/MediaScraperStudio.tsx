@@ -26,11 +26,17 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Square,
+  Terminal,
   Trash2,
   Upload,
   X,
   XCircle,
 } from 'lucide-react';
+import {
+  deriveScraperAgentSteps,
+  deriveScraperQueueItems,
+  formatElapsedMs,
+} from '../lib/agentRuntime';
 import {
   buildScrapedAssetsCsv,
   filterScrapedAssets,
@@ -44,6 +50,7 @@ import type {
   ScrapedMediaType,
   ScraperJobEvent,
 } from '../types/extraction';
+import { AgentRuntimePanel } from './AgentRuntimePanel';
 
 function formatBytes(bytes?: number): string {
   if (!bytes || bytes <= 0) return '—';
@@ -81,6 +88,8 @@ export function MediaScraperStudio() {
 
   const [isScanning, setIsScanning] = useState(false);
   const [jobEvent, setJobEvent] = useState<ScraperJobEvent | null>(null);
+  const [scanStartMs, setScanStartMs] = useState<number | undefined>(undefined);
+  const [showCompletedTrace, setShowCompletedTrace] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Gallery filtering & sorting
@@ -92,6 +101,8 @@ export function MediaScraperStudio() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [deletingAssetId, setDeletingAssetId] = useState<string | null>(null);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [isDownloadingZip, setIsDownloadingZip] = useState(false);
   const [copiedLinks, setCopiedLinks] = useState(false);
 
@@ -161,7 +172,7 @@ export function MediaScraperStudio() {
     void checkOnce();
     pollTimerRef.current = window.setInterval(() => {
       void checkOnce();
-    }, 500);
+    }, 250);
   };
 
   const handleStartScrape = async (e?: FormEvent) => {
@@ -221,6 +232,8 @@ export function MediaScraperStudio() {
 
     setErrorMsg(null);
     setJobEvent(null);
+    setShowCompletedTrace(false);
+    setScanStartMs(Date.now());
     setSelectedIds(new Set());
     setSourcePageFilter('all');
     setFormatFilter('all');
@@ -342,6 +355,83 @@ export function MediaScraperStudio() {
     setSelectedIds(new Set());
   };
 
+  const handleDeleteAsset = async (asset: ScrapedMediaAsset) => {
+    if (!jobEvent?.jobId || deletingAssetId || isBulkDeleting) return;
+    setDeletingAssetId(asset.id);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(
+        `/api/scraper/jobs/${jobEvent.jobId}/assets/${encodeURIComponent(asset.id)}`,
+        { method: 'DELETE' }
+      );
+      const payload = (await res.json().catch(() => ({}))) as {
+        assets?: ScrapedMediaAsset[];
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !payload.assets) {
+        throw new Error(payload.error || 'Could not remove scraped media asset.');
+      }
+      setJobEvent((prev) =>
+        prev
+          ? {
+              ...prev,
+              assets: payload.assets!,
+              message: payload.message ?? prev.message,
+            }
+          : null
+      );
+      setSelectedIds((prev) => {
+        if (!prev.has(asset.id)) return prev;
+        const next = new Set(prev);
+        next.delete(asset.id);
+        return next;
+      });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to delete media asset.');
+    } finally {
+      setDeletingAssetId(null);
+    }
+  };
+
+  const handleDeleteSelectedAssets = async () => {
+    if (!jobEvent?.jobId || selectedIds.size === 0 || isBulkDeleting) return;
+    setIsBulkDeleting(true);
+    setErrorMsg(null);
+    const idsToDelete = Array.from(selectedIds);
+    try {
+      const res = await fetch(`/api/scraper/jobs/${jobEvent.jobId}/assets/delete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ assetIds: idsToDelete }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        assets?: ScrapedMediaAsset[];
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !payload.assets) {
+        throw new Error(payload.error || 'Could not remove selected media assets.');
+      }
+      setJobEvent((prev) =>
+        prev
+          ? {
+              ...prev,
+              assets: payload.assets!,
+              message: payload.message ?? prev.message,
+            }
+          : null
+      );
+      setSelectedIds(new Set());
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Unable to remove selected media assets.'
+      );
+    } finally {
+      setIsBulkDeleting(false);
+    }
+  };
+
   const handleExportCsvReport = () => {
     const allAssets = jobEvent?.assets ?? [];
     const targets =
@@ -419,6 +509,14 @@ export function MediaScraperStudio() {
   const totalAssets = jobEvent?.assets.length ?? 0;
   const pagesList = jobEvent?.pages ?? [];
   const showPagesBreakdown = pagesList.length > 1 || Boolean(jobEvent?.crawlSubPages);
+  const runtimeSteps = useMemo(() => deriveScraperAgentSteps(jobEvent), [jobEvent]);
+  const runtimeQueueItems = useMemo(() => deriveScraperQueueItems(jobEvent), [jobEvent]);
+  const runtimeLastTs = useMemo(() => {
+    const logs = jobEvent?.logs;
+    if (logs && logs.length > 0) return logs[logs.length - 1].ts;
+    if (jobEvent?.startedAt) return formatElapsedMs(Math.max(0, Date.now() - jobEvent.startedAt));
+    return undefined;
+  }, [jobEvent]);
 
   return (
     <section id="media-scraper-studio" className="space-y-6">
@@ -725,47 +823,37 @@ export function MediaScraperStudio() {
       )}
 
       {isScanning && (
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Loader2
-                className="h-4 w-4 shrink-0 animate-spin text-blue-600 dark:text-blue-400"
-                aria-hidden="true"
-              />
-              <span className="truncate text-sm font-bold text-slate-950 dark:text-white">
-                {jobEvent?.message || 'Validating webpage & inspecting assets…'}
-              </span>
-            </div>
-            <div className="flex items-center gap-3 shrink-0">
-              {jobEvent && jobEvent.totalPages > 1 && (
-                <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                  {jobEvent.completedPages}/{jobEvent.totalPages} pages
-                </span>
-              )}
-              <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                {jobEvent?.progress ?? 8}%
-              </span>
-              <button
-                type="button"
-                onClick={() => void handleCancel()}
-                className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-                Cancel
-              </button>
-            </div>
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-            <div
-              className="h-full bg-blue-600 transition-all duration-300"
-              style={{ width: `${Math.max(5, jobEvent?.progress ?? 8)}%` }}
-            />
-          </div>
-        </div>
+        <AgentRuntimePanel
+          agentName="Web & Bulk Media Scraper Agent"
+          headline={jobEvent?.message || 'Validating target URLs & inspecting page resources…'}
+          substatus={
+            jobEvent
+              ? `${jobEvent.completedPages}/${jobEvent.totalPages} pages scanned · ${jobEvent.assets.length} media discovered`
+              : 'Checking URL safety, DNS & robots.txt policy…'
+          }
+          progress={jobEvent?.progress ?? 6}
+          startedAt={jobEvent?.startedAt ?? scanStartMs}
+          status="running"
+          steps={runtimeSteps}
+          queueItems={runtimeQueueItems}
+          queueTitle="URL & Crawl Queue"
+          logs={
+            jobEvent?.logs ?? [
+              {
+                id: 'scraper-init',
+                ts: '00:00.0',
+                level: 'info',
+                message: 'Dispatching HTTP inspection & HTML media parser workers…',
+              },
+            ]
+          }
+          onCancel={() => void handleCancel()}
+          testId="scraper-runtime-panel"
+        />
       )}
 
       {/* Per-Page Bulk Scan Status Strip */}
-      {jobEvent && showPagesBreakdown && (
+      {!isScanning && jobEvent && showPagesBreakdown && (
         <div
           data-testid="scraper-pages-list"
           className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3"
@@ -791,13 +879,13 @@ export function MediaScraperStudio() {
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {pagesList.map((page) => {
+            {pagesList.map((page, idx) => {
               const pageKey = page.finalUrl || page.url;
               const isSelectedPage = sourcePageFilter === pageKey;
               const clickable = page.status === 'completed' && page.assetCount > 0;
               return (
                 <button
-                  key={`${page.url}-${page.depth ?? 0}`}
+                  key={`${idx}-${page.url}-${page.depth ?? 0}`}
                   type="button"
                   disabled={!clickable}
                   onClick={() => {
@@ -859,9 +947,21 @@ export function MediaScraperStudio() {
           {/* Header & Batch Export Controls */}
           <div className="flex flex-col gap-4 border-b border-slate-100 dark:border-slate-800 pb-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
-              <p className="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400 truncate">
-                {jobEvent.pageTitle || jobEvent.finalUrl || jobEvent.targetUrl}
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400 truncate">
+                  {jobEvent.pageTitle || jobEvent.finalUrl || jobEvent.targetUrl}
+                </p>
+                <button
+                  type="button"
+                  data-testid="scraper-trace-toggle"
+                  onClick={() => setShowCompletedTrace((prev) => !prev)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                >
+                  <Terminal className="h-3 w-3 text-blue-600 dark:text-cyan-400" aria-hidden="true" />
+                  {showCompletedTrace ? 'Hide Runtime Trace' : 'Runtime Trace'}
+                  {runtimeLastTs ? ` (${runtimeLastTs})` : ''}
+                </button>
+              </div>
               <h3 className="mt-0.5 text-base font-bold text-slate-950 dark:text-white">
                 {jobEvent.message}
                 {jobEvent.totalRawAssetsBeforeDedup &&
@@ -891,6 +991,22 @@ export function MediaScraperStudio() {
                   <Square className="h-3.5 w-3.5" aria-hidden="true" />
                   Deselect All
                 </button>
+                {selectedIds.size > 0 && (
+                  <button
+                    type="button"
+                    data-testid="scraper-delete-selected-btn"
+                    disabled={isBulkDeleting}
+                    onClick={() => void handleDeleteSelectedAssets()}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-red-200 dark:border-red-900/70 bg-red-50/70 dark:bg-red-950/40 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-950/70 disabled:opacity-50 whitespace-nowrap"
+                  >
+                    {isBulkDeleting ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    Remove Selected ({selectedIds.size})
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => void handleCopySelectedUrls()}
@@ -931,6 +1047,22 @@ export function MediaScraperStudio() {
               </div>
             )}
           </div>
+
+          {showCompletedTrace && (
+            <AgentRuntimePanel
+              agentName="Web & Bulk Media Scraper Agent"
+              headline={jobEvent.message}
+              progress={100}
+              startedAt={jobEvent.startedAt}
+              status="completed"
+              steps={runtimeSteps}
+              queueItems={runtimeQueueItems}
+              queueTitle="Scanned Links Summary"
+              logs={jobEvent.logs}
+              compact
+              testId="scraper-completed-trace"
+            />
+          )}
 
           {totalAssets > 0 && (
             <>
@@ -978,10 +1110,10 @@ export function MediaScraperStudio() {
                       className="min-h-[34px] max-w-[220px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100"
                     >
                       <option value="all">All Source Pages ({completedSourcePages.length})</option>
-                      {completedSourcePages.map((p) => {
+                      {completedSourcePages.map((p, idx) => {
                         const val = p.finalUrl || p.url;
                         return (
-                          <option key={val} value={val}>
+                          <option key={`${idx}-${val}`} value={val}>
                             {formatHostPath(val)} ({p.assetCount})
                           </option>
                         );
@@ -1104,14 +1236,31 @@ export function MediaScraperStudio() {
                             <ExternalLink className="h-3 w-3" aria-hidden="true" />
                             Source URL
                           </a>
-                          <a
-                            href={`${asset.proxyUrl}?download=1`}
-                            download={asset.filename}
-                            className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700"
-                          >
-                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                            Download
-                          </a>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <a
+                              href={`${asset.proxyUrl}?download=1`}
+                              download={asset.filename}
+                              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-700"
+                            >
+                              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                              Download
+                            </a>
+                            <button
+                              type="button"
+                              data-testid="scraper-delete-asset-btn"
+                              disabled={deletingAssetId === asset.id || isBulkDeleting}
+                              onClick={() => void handleDeleteAsset(asset)}
+                              aria-label={`Delete ${asset.filename}`}
+                              title="Remove this scraped asset from session and ZIP downloads"
+                              className="flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 hover:border-red-200 dark:hover:border-red-800 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-40 transition-colors"
+                            >
+                              {deletingAssetId === asset.id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                              ) : (
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              )}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </article>
@@ -1125,6 +1274,20 @@ export function MediaScraperStudio() {
                 </p>
               )}
             </>
+          )}
+
+          {totalAssets === 0 && (
+            <div
+              data-testid="scraper-empty-assets"
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-6 text-center"
+            >
+              <p className="text-sm font-semibold text-slate-950 dark:text-white">
+                No scraped assets in gallery
+              </p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Scan a public webpage above to extract images or video clips.
+              </p>
+            </div>
           )}
         </div>
       )}

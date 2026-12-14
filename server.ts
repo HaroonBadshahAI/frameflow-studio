@@ -37,6 +37,7 @@ import {
 import {
   cancelAudioBatchJob,
   deleteAudioBatchJob,
+  deleteAudioItem,
   getAudioBatchJob,
   resolveAudioItemFilePath,
   startAudioExtractionBatch,
@@ -46,6 +47,7 @@ import {
 import {
   cancelTranscriptBatchJob,
   deleteTranscriptBatchJob,
+  deleteTranscriptItem,
   getTranscriptBatchJob,
   startTranscriptBatchJob,
   streamTranscriptZipArchive,
@@ -54,6 +56,7 @@ import {
 } from './src/server/transcriptExtractor.ts';
 import {
   cancelScraperJob,
+  deleteScrapedAssets,
   deleteScraperJob,
   getScraperJob,
   startScraperJob,
@@ -1116,6 +1119,15 @@ async function startServer(): Promise<void> {
     res.json({ cancelled: true });
   });
 
+  app.delete('/api/audio/jobs/:jobId/items/:itemId', (req, res) => {
+    const result = deleteAudioItem(req.params.jobId, req.params.itemId);
+    if (!result.deleted || !result.event) {
+      res.status(404).json({ error: result.error ?? 'Extracted audio file not found.' });
+      return;
+    }
+    res.json(result.event);
+  });
+
   app.delete('/api/audio/jobs/:jobId', (req, res) => {
     res.json({ deleted: deleteAudioBatchJob(req.params.jobId) });
   });
@@ -1196,6 +1208,15 @@ async function startServer(): Promise<void> {
       return;
     }
     res.json({ cancelled: true });
+  });
+
+  app.delete('/api/transcript/jobs/:jobId/items/:itemId', (req, res) => {
+    const result = deleteTranscriptItem(req.params.jobId, req.params.itemId);
+    if (!result.deleted || !result.event) {
+      res.status(404).json({ error: result.error ?? 'Transcript file item not found.' });
+      return;
+    }
+    res.json(result.event);
   });
 
   app.delete('/api/transcript/jobs/:jobId', (req, res) => {
@@ -1332,6 +1353,40 @@ async function startServer(): Promise<void> {
       return;
     }
     res.json({ cancelled: true });
+  });
+
+  app.delete('/api/scraper/jobs/:jobId/assets/:assetId', (req, res) => {
+    const result = deleteScrapedAssets(req.params.jobId, [req.params.assetId]);
+    if (result.deletedCount === 0 || !result.assets) {
+      res.status(404).json({ error: result.error ?? 'Scraped media asset not found.' });
+      return;
+    }
+    res.json({
+      deletedCount: result.deletedCount,
+      assets: result.assets,
+      message: result.message,
+    });
+  });
+
+  app.post('/api/scraper/jobs/:jobId/assets/delete', (req, res) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const assetIds = Array.isArray(body.assetIds)
+      ? body.assetIds.filter((id): id is string => typeof id === 'string')
+      : [];
+    if (assetIds.length === 0) {
+      res.status(400).json({ error: 'Provide at least one asset ID to remove.' });
+      return;
+    }
+    const result = deleteScrapedAssets(req.params.jobId, assetIds);
+    if (result.deletedCount === 0 || !result.assets) {
+      res.status(404).json({ error: result.error ?? 'Scraped media assets not found.' });
+      return;
+    }
+    res.json({
+      deletedCount: result.deletedCount,
+      assets: result.assets,
+      message: result.message,
+    });
   });
 
   app.delete('/api/scraper/jobs/:jobId', (req, res) => {

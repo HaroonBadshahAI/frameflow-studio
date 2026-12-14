@@ -10,6 +10,7 @@ import {
   isPublicIpAddress,
   parseBulkUrls,
   parseRobotsTxt,
+  removeScrapedAssetsByIds,
   validatePublicHttpUrl,
 } from './scraperFilters.ts';
 import type { ScrapedMediaAsset } from '../types/extraction.ts';
@@ -183,4 +184,56 @@ test('buildScrapedAssetsCsv escapes commas and quotes properly', () => {
   assert.ok(lines[0].includes('sourcePageUrl'));
   assert.ok(lines[1].includes('"Hero, ""Main"" Banner"'));
 });
+
+test('removeScrapedAssetsByIds removes single or multiple assets cleanly while preserving order', () => {
+  const sample: ScrapedMediaAsset[] = [
+    {
+      id: 'img-1',
+      url: 'https://example.com/1.png',
+      thumbnailUrl: 'https://example.com/1.png',
+      proxyUrl: '/api/scraper/jobs/j/asset/img-1',
+      mediaType: 'image',
+      format: 'png',
+      filename: '1.png',
+      sourceTag: 'img',
+    },
+    {
+      id: 'vid-2',
+      url: 'https://example.com/2.mp4',
+      thumbnailUrl: 'https://example.com/2.mp4',
+      proxyUrl: '/api/scraper/jobs/j/asset/vid-2',
+      mediaType: 'video',
+      format: 'mp4',
+      filename: '2.mp4',
+      sourceTag: 'video',
+    },
+    {
+      id: 'img-3',
+      url: 'https://example.com/3.webp',
+      thumbnailUrl: 'https://example.com/3.webp',
+      proxyUrl: '/api/scraper/jobs/j/asset/img-3',
+      mediaType: 'image',
+      format: 'webp',
+      filename: '3.webp',
+      sourceTag: 'img',
+    },
+  ];
+
+  const afterSingle = removeScrapedAssetsByIds(sample, ['vid-2']);
+  assert.deepEqual(
+    afterSingle.map((a) => a.id),
+    ['img-1', 'img-3']
+  );
+  assert.equal(sample.length, 3);
+
+  const afterBulk = removeScrapedAssetsByIds(sample, ['img-1', 'img-3', 'unknown-id']);
+  assert.deepEqual(
+    afterBulk.map((a) => a.id),
+    ['vid-2']
+  );
+
+  const unchanged = removeScrapedAssetsByIds(sample, []);
+  assert.equal(unchanged.length, 3);
+});
+
 

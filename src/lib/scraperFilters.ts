@@ -338,6 +338,15 @@ export function deduplicateScrapedAssets(
   return unique;
 }
 
+export function removeScrapedAssetsByIds(
+  assets: ScrapedMediaAsset[],
+  idsToRemove: Iterable<string>
+): ScrapedMediaAsset[] {
+  const removeSet = new Set(idsToRemove);
+  if (removeSet.size === 0) return assets;
+  return assets.filter((item) => !removeSet.has(item.id));
+}
+
 export type ScraperSortOrder = 'order' | 'largest' | 'resolution' | 'name';
 
 export function filterScrapedAssets(

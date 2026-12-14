@@ -13,7 +13,9 @@ import {
   normalizeAudioBitrate,
   normalizeAudioFormat,
 } from '../lib/audioFormats.ts';
+import { appendAgentLog } from '../lib/agentRuntime.ts';
 import type {
+  AgentLogEntry,
   AudioBatchJobEvent,
   AudioBitrateOption,
   AudioItemResult,
@@ -88,13 +90,32 @@ function sanitizeEventItems(items: InternalAudioItem[]): AudioItemResult[] {
   }));
 }
 
-function syncJobSnapshot(job: AudioBatchJobRecord, patch?: Partial<AudioBatchJobEvent>): void {
+function syncJobSnapshot(
+  job: AudioBatchJobRecord,
+  patch?: Partial<AudioBatchJobEvent>,
+  explicitLevel?: AgentLogEntry['level']
+): void {
   const items = sanitizeEventItems(job.items);
   const readyCount = items.filter((i) => i.status === 'ready').length;
+  const startedAt = job.latestEvent.startedAt ?? Date.now();
+  const elapsedMs = Math.max(0, Date.now() - startedAt);
+  const nextLevel: AgentLogEntry['level'] =
+    explicitLevel ??
+    (patch?.stage === 'completed'
+      ? 'done'
+      : patch?.stage === 'failed' || patch?.stage === 'cancelled'
+        ? 'warn'
+        : 'info');
+  const nextLogs = patch?.message
+    ? appendAgentLog(job.latestEvent.logs, patch.message, nextLevel, elapsedMs)
+    : job.latestEvent.logs;
+
   job.latestEvent = {
     ...job.latestEvent,
     ...patch,
     jobId: job.jobId,
+    startedAt,
+    logs: nextLogs,
     items,
     zipDownloadUrl:
       readyCount > 0 && job.latestEvent.stage === 'completed'
@@ -389,6 +410,16 @@ async function processAudioBatchJob(job: AudioBatchJobRecord): Promise<void> {
       item.progress = 100;
       item.previewUrl = `/api/audio/jobs/${job.jobId}/file/${item.id}`;
       item.downloadUrl = `/api/audio/jobs/${job.jobId}/file/${item.id}?download=1`;
+      syncJobSnapshot(
+        job,
+        {
+          stage: 'processing',
+          progress: Math.round(((idx + 1) / total) * 100),
+          message: `✓ ${copied ? 'Stream-copied' : 'Encoded'} "${item.outputFilename}" (${Math.max(1, Math.round(stat.size / 1024))} KB)`,
+        },
+        'done'
+      );
+      continue;
     } catch (err) {
       item.status = 'failed';
       item.progress = 0;
@@ -397,11 +428,15 @@ async function processAudioBatchJob(job: AudioBatchJobRecord): Promise<void> {
       cleanupInputArtifacts(item);
     }
 
-    syncJobSnapshot(job, {
-      stage: 'processing',
-      progress: Math.round(((idx + 1) / total) * 100),
-      message: `Processed ${idx + 1} of ${total} file${total === 1 ? '' : 's'}…`,
-    });
+    syncJobSnapshot(
+      job,
+      {
+        stage: 'processing',
+        progress: Math.round(((idx + 1) / total) * 100),
+        message: `! "${item.originalName}": ${item.error || 'Audio extraction failed.'}`,
+      },
+      'warn'
+    );
   }
 
   if (job.cancelled) {
@@ -475,6 +510,8 @@ export function startAudioExtractionBatch(params: {
     };
   });
 
+  const startedAt = Date.now();
+  const initialMsg = `Queued ${items.length} file${items.length === 1 ? '' : 's'} for ${format.toUpperCase()} audio extraction…`;
   const job: AudioBatchJobRecord = {
     jobId,
     jobDir,
@@ -484,8 +521,10 @@ export function startAudioExtractionBatch(params: {
       jobId,
       stage: 'queued',
       progress: 2,
-      message: `Queued ${items.length} file${items.length === 1 ? '' : 's'} for audio extraction…`,
+      message: initialMsg,
       items: [],
+      startedAt,
+      logs: appendAgentLog([], initialMsg, 'info', 0),
     },
   };
 
@@ -595,4 +634,44 @@ export function deleteAudioBatchJob(jobId: string): boolean {
     // Ignore
   }
   return true;
+}
+
+export function deleteAudioItem(
+  jobId: string,
+  itemId: string
+): { deleted: boolean; event?: AudioBatchJobEvent; error?: string } {
+  const job = getAudioBatchJob(jobId);
+  if (!job) {
+    return { deleted: false, error: 'Audio extraction job not found or expired.' };
+  }
+
+  const idx = job.items.findIndex((item) => item.id === itemId);
+  if (idx === -1) {
+    return { deleted: false, error: 'Extracted audio item not found.' };
+  }
+
+  const [removed] = job.items.splice(idx, 1);
+  cleanupInputArtifacts(removed);
+  try {
+    const safeOut = assertSafePath(job.jobDir, removed.outputPath);
+    fs.rmSync(safeOut, { force: true });
+  } catch {
+    // Ignore cleanup errors
+  }
+
+  const sanitizedItems = sanitizeEventItems(job.items);
+  const readyCount = sanitizedItems.filter((i) => i.status === 'ready').length;
+  const message =
+    sanitizedItems.length === 0
+      ? 'All extracted audio files were removed.'
+      : `Extracted audio for ${readyCount} of ${sanitizedItems.length} file${sanitizedItems.length === 1 ? '' : 's'}.`;
+
+  job.latestEvent = {
+    ...job.latestEvent,
+    items: sanitizedItems,
+    message,
+    zipDownloadUrl: readyCount > 0 ? `/api/audio/jobs/${job.jobId}/zip` : undefined,
+  };
+
+  return { deleted: true, event: job.latestEvent };
 }

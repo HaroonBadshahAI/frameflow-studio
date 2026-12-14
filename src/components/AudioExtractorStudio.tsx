@@ -15,10 +15,15 @@ import {
   Loader2,
   Music,
   Plus,
+  Terminal,
   Trash2,
   Upload,
-  X,
 } from 'lucide-react';
+import {
+  appendAgentLog,
+  deriveAudioAgentSteps,
+  formatElapsedMs,
+} from '../lib/agentRuntime';
 import {
   AUDIO_BITRATE_OPTIONS,
   AUDIO_FORMAT_SPECS,
@@ -27,10 +32,13 @@ import {
 } from '../lib/audioFormats';
 import { startBatchMediaJob } from '../lib/chunkedUpload';
 import type {
+  AgentLogEntry,
+  AgentQueueItem,
   AudioBatchJobEvent,
   AudioBitrateOption,
   AudioOutputFormat,
 } from '../types/extraction';
+import { AgentRuntimePanel } from './AgentRuntimePanel';
 
 interface AudioExtractorStudioProps {
   initialVideoFile?: File | null;
@@ -66,7 +74,11 @@ export function AudioExtractorStudio({ initialVideoFile }: AudioExtractorStudioP
   const [isRunning, setIsRunning] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [uploadMessage, setUploadMessage] = useState<string | null>(null);
+  const [clientStartedAt, setClientStartedAt] = useState<number | undefined>(undefined);
+  const [uploadLogs, setUploadLogs] = useState<AgentLogEntry[]>([]);
+  const [showCompletedTrace, setShowCompletedTrace] = useState(false);
   const [jobEvent, setJobEvent] = useState<AudioBatchJobEvent | null>(null);
+  const [deletingItemId, setDeletingItemId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const clearPoll = () => {
@@ -196,11 +208,17 @@ export function AudioExtractorStudio({ initialVideoFile }: AudioExtractorStudioP
     const controller = new AbortController();
     abortRef.current = controller;
 
+    const startedAt = Date.now();
+    const prepMessage = `Preparing ${queuedFiles.length} video file${queuedFiles.length === 1 ? '' : 's'}…`;
+
     setErrorMsg(null);
     setJobEvent(null);
+    setShowCompletedTrace(false);
+    setClientStartedAt(startedAt);
+    setUploadLogs(appendAgentLog([], prepMessage, 'info', 0));
     setIsRunning(true);
     setUploadProgress(5);
-    setUploadMessage(`Preparing ${queuedFiles.length} video file${queuedFiles.length === 1 ? '' : 's'}…`);
+    setUploadMessage(prepMessage);
 
     try {
       const jobId = await startBatchMediaJob({
@@ -215,6 +233,9 @@ export function AudioExtractorStudio({ initialVideoFile }: AudioExtractorStudioP
         onProgress: (info) => {
           setUploadProgress(Math.max(4, info.progress));
           setUploadMessage(info.message);
+          setUploadLogs((prev) =>
+            appendAgentLog(prev, info.message, 'info', Math.max(0, Date.now() - startedAt))
+          );
         },
       });
 
@@ -249,6 +270,29 @@ export function AudioExtractorStudio({ initialVideoFile }: AudioExtractorStudioP
     }
   };
 
+  const handleDeleteAudioItem = async (itemId: string) => {
+    if (!jobEvent?.jobId || deletingItemId) return;
+    setDeletingItemId(itemId);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(
+        `/api/audio/jobs/${jobEvent.jobId}/items/${encodeURIComponent(itemId)}`,
+        { method: 'DELETE' }
+      );
+      const payload = (await res.json().catch(() => ({}))) as AudioBatchJobEvent & {
+        error?: string;
+      };
+      if (!res.ok || !Array.isArray(payload.items)) {
+        throw new Error(payload.error || 'Could not remove extracted audio track.');
+      }
+      setJobEvent(payload);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to remove audio file.');
+    } finally {
+      setDeletingItemId(null);
+    }
+  };
+
   const alreadyHasInitial = useMemo(() => {
     if (!initialVideoFile) return true;
     return queuedFiles.some(
@@ -263,6 +307,53 @@ export function AudioExtractorStudio({ initialVideoFile }: AudioExtractorStudioP
     () => (jobEvent?.items ?? []).filter((i) => i.status === 'ready'),
     [jobEvent]
   );
+
+  const audioRuntimeSteps = useMemo(
+    () => deriveAudioAgentSteps(jobEvent, uploadProgress, queuedFiles.length),
+    [jobEvent, queuedFiles.length, uploadProgress]
+  );
+
+  const audioQueueItems = useMemo<AgentQueueItem[]>(() => {
+    if (jobEvent && jobEvent.items.length > 0) {
+      return jobEvent.items.map((item) => ({
+        id: item.id,
+        label: item.originalName,
+        metric:
+          item.status === 'ready'
+            ? item.streamCopied
+              ? 'Stream Copy'
+              : `${item.outputFormat.toUpperCase()} Ready`
+            : item.status === 'failed'
+              ? 'Failed'
+              : item.status === 'extracting'
+                ? 'Extracting'
+                : item.status === 'probing'
+                  ? 'Probing'
+                  : 'Queued',
+        status:
+          item.status === 'ready'
+            ? 'done'
+            : item.status === 'failed'
+              ? 'failed'
+              : item.status === 'extracting' || item.status === 'probing'
+                ? 'active'
+                : 'remaining',
+      }));
+    }
+    return queuedFiles.map((f, idx) => ({
+      id: `queued-audio-${idx}-${f.name}`,
+      label: f.name,
+      metric: uploadProgress !== null ? 'Uploading' : 'Queued',
+      status: uploadProgress !== null && idx === 0 ? 'active' : 'remaining',
+    }));
+  }, [jobEvent, queuedFiles, uploadProgress]);
+
+  const audioLastTs = useMemo(() => {
+    const logs = jobEvent?.logs;
+    if (logs && logs.length > 0) return logs[logs.length - 1].ts;
+    if (jobEvent?.startedAt) return formatElapsedMs(Math.max(0, Date.now() - jobEvent.startedAt));
+    return undefined;
+  }, [jobEvent]);
 
   return (
     <section id="audio-extractor-studio" className="space-y-6">
@@ -487,35 +578,24 @@ export function AudioExtractorStudio({ initialVideoFile }: AudioExtractorStudioP
           )}
 
           {(isRunning || uploadProgress !== null) && (
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <Loader2 className="h-4 w-4 animate-spin text-blue-600 dark:text-blue-400" aria-hidden="true" />
-                  <span className="text-sm font-bold text-slate-950 dark:text-white">
-                    {uploadMessage || jobEvent?.message || 'Processing audio batch…'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                    {uploadProgress ?? jobEvent?.progress ?? 0}%
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleCancel()}
-                    className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    Cancel
-                  </button>
-                </div>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                <div
-                  className="h-full bg-blue-600 transition-all duration-300"
-                  style={{ width: `${Math.max(4, uploadProgress ?? jobEvent?.progress ?? 4)}%` }}
-                />
-              </div>
-            </div>
+            <AgentRuntimePanel
+              agentName="Audio Extraction Pipeline Agent"
+              headline={uploadMessage || jobEvent?.message || 'Processing audio batch…'}
+              substatus={
+                uploadProgress !== null
+                  ? `Transferring source videos (${queuedFiles.length} queued)`
+                  : `${readyItems.length} of ${Math.max(queuedFiles.length, jobEvent?.items.length ?? 0)} tracks ready`
+              }
+              progress={uploadProgress ?? jobEvent?.progress ?? 4}
+              startedAt={jobEvent?.startedAt ?? clientStartedAt}
+              status="running"
+              steps={audioRuntimeSteps}
+              queueItems={audioQueueItems}
+              queueTitle="Audio Track Queue"
+              logs={jobEvent?.logs && jobEvent.logs.length > 0 ? jobEvent.logs : uploadLogs}
+              onCancel={() => void handleCancel()}
+              testId="audio-runtime-panel"
+            />
           )}
 
           {jobEvent && jobEvent.items.length > 0 ? (
@@ -525,9 +605,23 @@ export function AudioExtractorStudio({ initialVideoFile }: AudioExtractorStudioP
             >
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
                 <div>
-                  <p className="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">
-                    Extraction Results
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">
+                      Extraction Results
+                    </p>
+                    {!isRunning && (
+                      <button
+                        type="button"
+                        data-testid="audio-trace-toggle"
+                        onClick={() => setShowCompletedTrace((prev) => !prev)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                      >
+                        <Terminal className="h-3 w-3 text-blue-600 dark:text-cyan-400" aria-hidden="true" />
+                        {showCompletedTrace ? 'Hide Runtime Trace' : 'Runtime Trace'}
+                        {audioLastTs ? ` (${audioLastTs})` : ''}
+                      </button>
+                    )}
+                  </div>
                   <h3 className="mt-0.5 text-base font-bold text-slate-950 dark:text-white">
                     {jobEvent.message}
                   </h3>
@@ -543,6 +637,22 @@ export function AudioExtractorStudio({ initialVideoFile }: AudioExtractorStudioP
                   </a>
                 )}
               </div>
+
+              {!isRunning && showCompletedTrace && (
+                <AgentRuntimePanel
+                  agentName="Audio Extraction Pipeline Agent"
+                  headline={jobEvent.message}
+                  progress={100}
+                  startedAt={jobEvent.startedAt}
+                  status={jobEvent.stage === 'failed' ? 'failed' : 'completed'}
+                  steps={audioRuntimeSteps}
+                  queueItems={audioQueueItems}
+                  queueTitle="Processed Audio Tracks"
+                  logs={jobEvent.logs}
+                  compact
+                  testId="audio-completed-trace"
+                />
+              )}
 
               <div className="space-y-3.5">
                 {jobEvent.items.map((item) => (
@@ -579,16 +689,35 @@ export function AudioExtractorStudio({ initialVideoFile }: AudioExtractorStudioP
                         </p>
                       </div>
 
-                      {item.status === 'ready' && item.downloadUrl && (
-                        <a
-                          href={item.downloadUrl}
-                          download={item.outputFilename}
-                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 whitespace-nowrap shrink-0"
-                        >
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                          Download {item.outputFormat.toUpperCase()}
-                        </a>
-                      )}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {item.status === 'ready' && item.downloadUrl && (
+                          <a
+                            href={item.downloadUrl}
+                            download={item.outputFilename}
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 whitespace-nowrap shrink-0"
+                          >
+                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                            Download {item.outputFormat.toUpperCase()}
+                          </a>
+                        )}
+                        {!isRunning && (
+                          <button
+                            type="button"
+                            data-testid="audio-delete-btn"
+                            disabled={deletingItemId === item.id}
+                            onClick={() => void handleDeleteAudioItem(item.id)}
+                            aria-label={`Delete ${item.outputFilename}`}
+                            title="Remove extracted audio from session and ZIP download"
+                            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 hover:border-red-200 dark:hover:border-red-800 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 dark:hover:text-red-400 disabled:opacity-40 transition-colors"
+                          >
+                            {deletingItemId === item.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                            ) : (
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {item.status === 'ready' && item.previewUrl && (

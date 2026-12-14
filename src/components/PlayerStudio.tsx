@@ -48,6 +48,7 @@ import {
   type CropAspectPreset,
   type NormalizedRect,
 } from '../lib/imageEditor';
+import { appendAgentLog } from '../lib/agentRuntime';
 import {
   findActiveSubtitleCues,
   parseSubtitleText,
@@ -55,6 +56,8 @@ import {
   type SubtitleTrack,
 } from '../lib/subtitles';
 import { formatTimestamp } from '../lib/youtube';
+import type { AgentLogEntry, AgentStepItem } from '../types/extraction';
+import { AgentRuntimePanel } from './AgentRuntimePanel';
 import { ImageEditorModal, type CapturedFrameItem } from './ImageEditorModal';
 
 interface PlayerStudioProps {
@@ -167,8 +170,24 @@ export function PlayerStudio({
   const [cropEngine, setCropEngine] = useState<'ffmpeg-mp4' | 'browser-webm'>('ffmpeg-mp4');
   const [isExportingCrop, setIsExportingCrop] = useState(false);
   const [cropExportStatus, setCropExportStatus] = useState<string | null>(null);
+  const [cropExportPct, setCropExportPct] = useState(0);
+  const [cropExportStepIdx, setCropExportStepIdx] = useState(0);
+  const [cropExportStartAt, setCropExportStartAt] = useState<number | undefined>(undefined);
+  const [cropExportLogs, setCropExportLogs] = useState<AgentLogEntry[]>([]);
   const [cropExportError, setCropExportError] = useState<string | null>(null);
   const [exportedVideo, setExportedVideo] = useState<ExportedCroppedVideo | null>(null);
+  const cropExportAnchorRef = useRef<number>(Date.now());
+
+  const updateCropTelemetry = useCallback(
+    (msg: string, pct: number, stepIdx: number, level: AgentLogEntry['level'] = 'info') => {
+      setCropExportStatus(msg);
+      setCropExportPct(pct);
+      setCropExportStepIdx(stepIdx);
+      const elapsed = Math.max(0, Date.now() - cropExportAnchorRef.current);
+      setCropExportLogs((prev) => appendAgentLog(prev, msg, level, elapsed));
+    },
+    []
+  );
 
   // Manage object URL for selected local video file
   useEffect(() => {
@@ -815,10 +834,12 @@ export function PlayerStudio({
             99,
             Math.max(5, Math.round((Math.max(vidProgressSec, elapsedWallSec) / expectedDuration) * 100))
           );
-          setCropExportStatus(
+          updateCropTelemetry(
             gotFirstCluster || elapsedWallSec < expectedDuration
               ? `Rendering browser WebM clip (${pct}%)…`
-              : 'Finalizing browser WebM clip…'
+              : 'Finalizing browser WebM clip…',
+            Math.min(92, 20 + Math.round(pct * 0.72)),
+            2
           );
         }
 
@@ -949,11 +970,14 @@ export function PlayerStudio({
     }
     const { uploadId } = (await initRes.json()) as { uploadId: string };
 
-    // Keep each chunk <= 2 MB and use POST so reverse proxies/WAFs never reset connections
     const chunkSize = 2 * 1024 * 1024;
     const totalChunks = Math.ceil(file.size / chunkSize);
     for (let i = 0; i < totalChunks; i++) {
-      setCropExportStatus(`Uploading video chunk ${i + 1}/${totalChunks}…`);
+      updateCropTelemetry(
+        `Uploading video chunk ${i + 1}/${totalChunks}…`,
+        Math.min(42, Math.round(((i + 1) / totalChunks) * 40)),
+        0
+      );
       const slice = file.slice(i * chunkSize, Math.min(file.size, (i + 1) * chunkSize));
       const chunkRes = await fetchWithRetry(
         `/api/extract/upload/${uploadId}/chunk?index=${i}`,
@@ -968,7 +992,7 @@ export function PlayerStudio({
       }
     }
 
-    setCropExportStatus('Trimming & encoding MP4 with FFmpeg…');
+    updateCropTelemetry('Trimming & encoding MP4 with FFmpeg…', 48, 1);
     const startRes = await fetchWithRetry(`/api/video/crop/jobs/chunked/${uploadId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1000,7 +1024,7 @@ export function PlayerStudio({
     if (file.size > 2 * 1024 * 1024) {
       cropJobId = await uploadInChunksForCropJob(file, rect, trim);
     } else {
-      setCropExportStatus('Trimming & encoding H.264 MP4 with FFmpeg…');
+      updateCropTelemetry('Uploading clip & dispatching FFmpeg render…', 28, 0);
       const form = new FormData();
       form.append('video', file);
       form.append('cropX', String(rect.x));
@@ -1033,6 +1057,7 @@ export function PlayerStudio({
 
     let consecutivePollErrors = 0;
     const deadlineMs = Date.now() + 180000;
+    updateCropTelemetry('FFmpeg applying trim range & crop geometry…', 62, 1);
     while (Date.now() < deadlineMs) {
       await new Promise((r) => setTimeout(r, 400));
       try {
@@ -1058,6 +1083,7 @@ export function PlayerStudio({
         }
         if (statusData.status === 'ready') {
           jobResult = statusData;
+          updateCropTelemetry('✓ Encoded MP4 clip ready for download', 86, 2, 'done');
           break;
         }
       } catch (pollErr) {
@@ -1075,7 +1101,7 @@ export function PlayerStudio({
       throw new HttpStatusError(504, 'Video trim export timed out while encoding.');
     }
 
-    setCropExportStatus('Downloading trimmed clip…');
+    updateCropTelemetry('Downloading saved clip to browser…', 94, 3);
     const fileRes = await fetchWithRetry(`/api/video/crop/jobs/${cropJobId}/file`, {
       method: 'GET',
     });
@@ -1120,6 +1146,12 @@ export function PlayerStudio({
 
   const handleExportCroppedVideo = async () => {
     if (!videoFile || isExportingCrop) return;
+    const started = Date.now();
+    cropExportAnchorRef.current = started;
+    setCropExportStartAt(started);
+    setCropExportLogs(appendAgentLog([], 'Initializing video trim & crop pipeline…', 'info', 0));
+    setCropExportPct(8);
+    setCropExportStepIdx(0);
     setCropExportError(null);
     setIsExportingCrop(true);
 
@@ -1140,7 +1172,7 @@ export function PlayerStudio({
       let nextExport: ExportedCroppedVideo;
 
       if (cropEngine === 'browser-webm') {
-        setCropExportStatus('Preparing browser-side Canvas & WebM export…');
+        updateCropTelemetry('Preparing browser-side Canvas & WebM export…', 18, 1);
         nextExport = await exportCroppedClientWebm(trim, pxToExport);
       } else {
         try {
@@ -1157,7 +1189,12 @@ export function PlayerStudio({
           if (!isRecoverableFetchFailure(serverErr)) {
             throw serverErr;
           }
-          setCropExportStatus('Server unavailable — saving trimmed clip directly in browser (WebM)…');
+          updateCropTelemetry(
+            'Server unavailable — saving trimmed clip directly in browser (WebM)…',
+            24,
+            1,
+            'warn'
+          );
           nextExport = await exportCroppedClientWebm(trim, pxToExport);
         }
       }
@@ -1177,6 +1214,24 @@ export function PlayerStudio({
       setIsExportingCrop(false);
     }
   };
+
+  const cropRuntimeSteps = useMemo<AgentStepItem[]>(() => {
+    const stepLabels = [
+      { id: 'prep', label: 'Prepare Range & Source', detail: 'Validating trim & crop box' },
+      { id: 'render', label: 'Apply Trim & Crop Matrix', detail: `${cropPixelDims.width}×${cropPixelDims.height} px` },
+      { id: 'encode', label: 'Encode Output Video', detail: cropEngine === 'ffmpeg-mp4' ? 'H.264 MP4 container' : 'Browser WebM VP8/9' },
+      { id: 'save', label: 'Package & Download Clip', detail: 'Original player remains intact' },
+    ];
+    return stepLabels.map((s, idx) => ({
+      ...s,
+      status:
+        idx < cropExportStepIdx
+          ? 'done'
+          : idx === cropExportStepIdx
+            ? 'active'
+            : 'remaining',
+    }));
+  }, [cropEngine, cropExportStepIdx, cropPixelDims.height, cropPixelDims.width]);
 
   const editingFrame = useMemo(
     () => capturedFrames.find((f) => f.id === editingFrameId) ?? null,
@@ -2157,8 +2212,18 @@ export function PlayerStudio({
                 </div>
               </div>
 
-              {cropExportStatus && (
-                <p className="text-xs font-medium text-blue-700 dark:text-blue-400">{cropExportStatus}</p>
+              {isExportingCrop && (
+                <AgentRuntimePanel
+                  agentName="Trim & Crop Render Agent"
+                  headline={cropExportStatus || 'Rendering trimmed & cropped video…'}
+                  progress={cropExportPct}
+                  startedAt={cropExportStartAt}
+                  status="running"
+                  steps={cropRuntimeSteps}
+                  logs={cropExportLogs}
+                  compact
+                  testId="player-export-runtime-panel"
+                />
               )}
               {cropExportError && (
                 <p className="text-xs font-medium text-red-700 dark:text-red-400" role="alert">
@@ -2190,14 +2255,32 @@ export function PlayerStudio({
                       </p>
                     </div>
                   </div>
-                  <a
-                    href={exportedVideo.url}
-                    download={exportedVideo.filename}
-                    className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-slate-950 dark:bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:hover:bg-blue-500 whitespace-nowrap shrink-0"
-                  >
-                    <Download className="h-4 w-4" aria-hidden="true" />
-                    Download Saved Video
-                  </a>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href={exportedVideo.url}
+                      download={exportedVideo.filename}
+                      className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-slate-950 dark:bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:hover:bg-blue-500 whitespace-nowrap shrink-0"
+                    >
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                      Download Saved Video
+                    </a>
+                    <button
+                      type="button"
+                      data-testid="delete-exported-video-btn"
+                      onClick={() => {
+                        setExportedVideo((prev) => {
+                          if (prev) URL.revokeObjectURL(prev.url);
+                          return null;
+                        });
+                      }}
+                      aria-label={`Delete exported video ${exportedVideo.filename}`}
+                      title="Remove saved video"
+                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-red-200 dark:hover:border-red-800 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      Remove
+                    </button>
+                  </div>
                 </div>
               )}
             </section>
@@ -2218,6 +2301,18 @@ export function PlayerStudio({
                     Open any frame in the built-in image editor to crop, draw, annotate, or adjust colors before downloading.
                   </p>
                 </div>
+                <button
+                  type="button"
+                  data-testid="clear-captured-frames-btn"
+                  onClick={() => {
+                    setCapturedFrames([]);
+                    setEditingFrameId(null);
+                  }}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-red-200 dark:hover:border-red-800 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Clear All
+                </button>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

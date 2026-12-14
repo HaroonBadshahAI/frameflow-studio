@@ -11,6 +11,7 @@ import {
   GripVertical,
   PlayCircle,
   RefreshCw,
+  Trash2,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -42,6 +43,7 @@ interface MotionStudioProps {
     customScenes?: MotionScenePlan[];
     settings: MotionGlobalSettings;
   }) => void;
+  onDeleteScene?: (scene: ExtractedScene) => Promise<void>;
 }
 
 function formatBytes(bytes: number | undefined): string {
@@ -131,6 +133,7 @@ export function MotionStudio({
   isProcessing,
   defaultIncludeVoiceOver,
   onGenerateMotion,
+  onDeleteScene,
 }: MotionStudioProps) {
   const [editorOpen, setEditorOpen] = useState(false);
   const [draftScenes, setDraftScenes] = useState<MotionScenePlan[]>(
@@ -766,6 +769,23 @@ export function MotionStudio({
                         >
                           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
+                        {onDeleteScene && (
+                          <button
+                            type="button"
+                            data-testid="motion-delete-scene-btn"
+                            aria-label={`Delete timeline scene ${idx + 1} (${scene.stepTitle})`}
+                            title="Remove image from scene gallery and motion timeline"
+                            onClick={() => {
+                              const match = scenes.find((s) => s.id === scene.sceneId);
+                              if (match) {
+                                void onDeleteScene(match);
+                              }
+                            }}
+                            className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-400 hover:border-red-200 dark:hover:border-red-800 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 dark:hover:text-red-400"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -831,7 +851,7 @@ export function MotionStudio({
             {editorOpen && (
               <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
                 {draftScenes.map((scene, idx) => (
-                  <div key={scene.sceneId} className="py-4 space-y-3">
+                  <div key={`${scene.sceneId}-${idx}`} className="py-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                       <span className="font-semibold text-slate-950 dark:text-white">
                         Step {String(idx + 1).padStart(2, '0')} · {scene.timestampFormatted}
