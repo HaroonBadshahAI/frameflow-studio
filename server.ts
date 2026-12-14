@@ -1271,8 +1271,31 @@ async function startServer(): Promise<void> {
   // --- Website Media Scraper Routes ---
   app.post('/api/scraper/jobs/start', (req, res) => {
     const body = (req.body ?? {}) as Record<string, unknown>;
-    const rawUrl = typeof body.url === 'string' ? body.url : '';
-    const result = startScraperJob(rawUrl);
+    const rawUrls = Array.isArray(body.urls)
+      ? body.urls.filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+      : undefined;
+    const rawText =
+      typeof body.rawUrlsText === 'string'
+        ? body.rawUrlsText
+        : typeof body.url === 'string'
+        ? body.url
+        : '';
+
+    const options = {
+      crawlSubPages: Boolean(body.crawlSubPages),
+      maxPages:
+        typeof body.maxPages === 'number' && Number.isFinite(body.maxPages)
+          ? body.maxPages
+          : undefined,
+      includeImages: body.includeImages !== false,
+      includeVideos: body.includeVideos !== false,
+      deduplicateAcrossPages: body.deduplicateAcrossPages !== false,
+    };
+
+    const result = startScraperJob(
+      rawUrls && rawUrls.length > 0 ? rawUrls : rawText,
+      options
+    );
     if (result.error || !result.job) {
       res.status(400).json({ error: result.error ?? 'Enter a valid public webpage URL.' });
       return;

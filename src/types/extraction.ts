@@ -302,6 +302,27 @@ export interface ScrapedMediaAsset {
   fileSizeBytes?: number;
   contentType?: string;
   sourceTag: 'img' | 'picture' | 'video' | 'meta' | 'link' | 'style';
+  sourcePageUrl?: string;
+  sourcePageTitle?: string;
+}
+
+export interface ScraperPageResult {
+  url: string;
+  finalUrl?: string;
+  pageTitle?: string;
+  status: 'queued' | 'scanning' | 'completed' | 'failed' | 'skipped';
+  assetCount: number;
+  discoveredLinksCount?: number;
+  depth?: number;
+  error?: string;
+}
+
+export interface ScraperJobOptions {
+  crawlSubPages?: boolean;
+  maxPages?: number;
+  includeImages?: boolean;
+  includeVideos?: boolean;
+  deduplicateAcrossPages?: boolean;
 }
 
 export interface ScraperJobEvent {
@@ -318,8 +339,14 @@ export interface ScraperJobEvent {
   progress: number;
   message: string;
   targetUrl: string;
+  targetUrls: string[];
   finalUrl?: string;
   pageTitle?: string;
+  crawlSubPages?: boolean;
+  totalPages: number;
+  completedPages: number;
+  totalRawAssetsBeforeDedup?: number;
+  pages: ScraperPageResult[];
   assets: ScrapedMediaAsset[];
   error?: string;
 }

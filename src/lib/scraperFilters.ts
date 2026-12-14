@@ -338,16 +338,24 @@ export function deduplicateScrapedAssets(
   return unique;
 }
 
+export type ScraperSortOrder = 'order' | 'largest' | 'resolution' | 'name';
+
 export function filterScrapedAssets(
   assets: ScrapedMediaAsset[],
   filters: {
     mediaType?: 'all' | ScrapedMediaType;
     format?: 'all' | ScrapedMediaFormat;
     query?: string;
+    sourcePageUrl?: string;
+    minWidth?: number;
+    sortBy?: ScraperSortOrder;
   }
 ): ScrapedMediaAsset[] {
   const q = (filters.query ?? '').trim().toLowerCase();
-  return assets.filter((item) => {
+  const minW = filters.minWidth ?? 0;
+  const sourceFilter = filters.sourcePageUrl && filters.sourcePageUrl !== 'all' ? filters.sourcePageUrl : null;
+
+  const filtered = assets.filter((item) => {
     if (filters.mediaType && filters.mediaType !== 'all' && item.mediaType !== filters.mediaType) {
       return false;
     }
@@ -358,10 +366,183 @@ export function filterScrapedAssets(
         return false;
       }
     }
+    if (sourceFilter && item.sourcePageUrl !== sourceFilter) {
+      return false;
+    }
+    if (minW > 0) {
+      if (!item.width || item.width < minW) return false;
+    }
     if (q) {
-      const hay = `${item.filename} ${item.alt ?? ''} ${item.url}`.toLowerCase();
+      const hay = `${item.filename} ${item.alt ?? ''} ${item.url} ${item.sourcePageTitle ?? ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
   });
+
+  if (!filters.sortBy || filters.sortBy === 'order') {
+    return filtered;
+  }
+
+  const sorted = [...filtered];
+  if (filters.sortBy === 'largest') {
+    sorted.sort((a, b) => (b.fileSizeBytes ?? 0) - (a.fileSizeBytes ?? 0));
+  } else if (filters.sortBy === 'resolution') {
+    sorted.sort((a, b) => {
+      const areaB = (b.width ?? 0) * (b.height ?? 0);
+      const areaA = (a.width ?? 0) * (a.height ?? 0);
+      return areaB - areaA;
+    });
+  } else if (filters.sortBy === 'name') {
+    sorted.sort((a, b) => a.filename.localeCompare(b.filename));
+  }
+  return sorted;
 }
+
+export interface BulkUrlParseResult {
+  validUrls: string[];
+  invalidEntries: Array<{ raw: string; error: string }>;
+  duplicatesRemoved: number;
+  truncatedCount: number;
+  totalTokens: number;
+}
+
+export function parseBulkUrls(rawInput: string, maxUrls = 25): BulkUrlParseResult {
+  const tokens = rawInput
+    .split(/[\r\n,;\s]+/)
+    .map((t) => t.trim().replace(/^["'<([]+|[>"')\].,]+$/g, ''))
+    .filter(Boolean);
+
+  const validUrls: string[] = [];
+  const invalidEntries: Array<{ raw: string; error: string }> = [];
+  const seen = new Set<string>();
+  let duplicatesRemoved = 0;
+  let truncatedCount = 0;
+
+  for (const token of tokens) {
+    let candidate = token;
+    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(candidate)) {
+      if (candidate.includes('.') || candidate.startsWith('localhost')) {
+        candidate = `https://${candidate}`;
+      }
+    }
+
+    const check = validatePublicHttpUrl(candidate);
+    if (!check.valid) {
+      invalidEntries.push({ raw: token, error: check.error });
+      continue;
+    }
+
+    const canonical = canonicalizeAssetUrl(check.url.toString());
+    if (seen.has(canonical)) {
+      duplicatesRemoved++;
+      continue;
+    }
+
+    if (validUrls.length >= maxUrls) {
+      truncatedCount++;
+      continue;
+    }
+
+    seen.add(canonical);
+    validUrls.push(canonical);
+  }
+
+  return {
+    validUrls,
+    invalidEntries,
+    duplicatesRemoved,
+    truncatedCount,
+    totalTokens: tokens.length,
+  };
+}
+
+const NON_PAGE_EXTENSIONS = new Set([
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.webp',
+  '.gif',
+  '.svg',
+  '.ico',
+  '.bmp',
+  '.avif',
+  '.mp4',
+  '.webm',
+  '.mov',
+  '.mkv',
+  '.avi',
+  '.mp3',
+  '.wav',
+  '.ogg',
+  '.flac',
+  '.m4a',
+  '.pdf',
+  '.zip',
+  '.gz',
+  '.tar',
+  '.rar',
+  '.7z',
+  '.css',
+  '.js',
+  '.mjs',
+  '.json',
+  '.xml',
+  '.woff',
+  '.woff2',
+  '.ttf',
+  '.eot',
+]);
+
+export function isLikelyWebPageUrl(urlObj: URL): boolean {
+  const lowerPath = urlObj.pathname.toLowerCase();
+  const lastSlash = lowerPath.lastIndexOf('/');
+  const lastDot = lowerPath.lastIndexOf('.');
+  if (lastDot > lastSlash) {
+    const ext = lowerPath.slice(lastDot);
+    if (NON_PAGE_EXTENSIONS.has(ext)) return false;
+  }
+  return true;
+}
+
+function csvCell(val: string | number | undefined): string {
+  const s = val === undefined || val === null ? '' : String(val);
+  if (s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+export function buildScrapedAssetsCsv(assets: ScrapedMediaAsset[]): string {
+  const header = [
+    'filename',
+    'mediaType',
+    'format',
+    'width',
+    'height',
+    'durationSec',
+    'fileSizeBytes',
+    'assetUrl',
+    'sourcePageUrl',
+    'sourcePageTitle',
+    'alt',
+  ].join(',');
+
+  const rows = assets.map((a) =>
+    [
+      csvCell(a.filename),
+      csvCell(a.mediaType),
+      csvCell(a.format),
+      csvCell(a.width),
+      csvCell(a.height),
+      csvCell(a.durationSec),
+      csvCell(a.fileSizeBytes),
+      csvCell(a.url),
+      csvCell(a.sourcePageUrl),
+      csvCell(a.sourcePageTitle),
+      csvCell(a.alt),
+    ].join(',')
+  );
+
+  return [header, ...rows].join('\n');
+}
+

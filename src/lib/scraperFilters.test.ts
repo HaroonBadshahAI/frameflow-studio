@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildScrapedAssetsCsv,
   deduplicateScrapedAssets,
   filterScrapedAssets,
   inferMediaTypeAndFormat,
+  isLikelyWebPageUrl,
   isPathAllowedByRobots,
   isPublicIpAddress,
+  parseBulkUrls,
   parseRobotsTxt,
   validatePublicHttpUrl,
 } from './scraperFilters.ts';
@@ -70,7 +73,12 @@ test('inferMediaTypeAndFormat, deduplicateScrapedAssets, and filterScrapedAssets
       format: 'jpg',
       filename: 'a.jpg',
       alt: 'Mountain sunrise',
+      width: 1920,
+      height: 1080,
+      fileSizeBytes: 540000,
       sourceTag: 'img',
+      sourcePageUrl: 'https://example.com/one',
+      sourcePageTitle: 'Page One',
     },
     {
       id: '2',
@@ -81,6 +89,7 @@ test('inferMediaTypeAndFormat, deduplicateScrapedAssets, and filterScrapedAssets
       format: 'jpg',
       filename: 'a.jpg',
       sourceTag: 'meta',
+      sourcePageUrl: 'https://example.com/two',
     },
     {
       id: '3',
@@ -90,7 +99,12 @@ test('inferMediaTypeAndFormat, deduplicateScrapedAssets, and filterScrapedAssets
       mediaType: 'video',
       format: 'mp4',
       filename: 'demo.mp4',
+      width: 1280,
+      height: 720,
+      fileSizeBytes: 2400000,
       sourceTag: 'video',
+      sourcePageUrl: 'https://example.com/two',
+      sourcePageTitle: 'Page Two',
     },
   ];
 
@@ -104,4 +118,69 @@ test('inferMediaTypeAndFormat, deduplicateScrapedAssets, and filterScrapedAssets
   const onlyJpg = filterScrapedAssets(deduped, { format: 'jpeg' });
   assert.equal(onlyJpg.length, 1);
   assert.equal(onlyJpg[0].id, '1');
+
+  const byPage = filterScrapedAssets(deduped, { sourcePageUrl: 'https://example.com/two' });
+  assert.equal(byPage.length, 1);
+  assert.equal(byPage[0].id, '3');
+
+  const hdOnly = filterScrapedAssets(deduped, { minWidth: 1600 });
+  assert.equal(hdOnly.length, 1);
+  assert.equal(hdOnly[0].id, '1');
+
+  const sortedLargest = filterScrapedAssets(deduped, { sortBy: 'largest' });
+  assert.equal(sortedLargest[0].id, '3');
 });
+
+test('parseBulkUrls parses multiline and comma lists, deduplicates, enforces caps and SSRF validation', () => {
+  const parsed = parseBulkUrls(
+    `
+    https://example.com/page-1#top
+    wikipedia.org, https://example.com/page-1
+    http://127.0.0.1:3000/secret
+    ftp://bad.example.com/file
+    https://wikimedia.org/portal
+    `,
+    2
+  );
+  assert.deepEqual(parsed.validUrls, [
+    'https://example.com/page-1',
+    'https://wikipedia.org/',
+  ]);
+  assert.equal(parsed.duplicatesRemoved, 1);
+  assert.equal(parsed.truncatedCount, 1);
+  assert.equal(parsed.invalidEntries.length, 2);
+});
+
+test('isLikelyWebPageUrl filters out static media and archive extensions', () => {
+  assert.equal(isLikelyWebPageUrl(new URL('https://example.com/gallery/cars')), true);
+  assert.equal(isLikelyWebPageUrl(new URL('https://example.com/about.html')), true);
+  assert.equal(isLikelyWebPageUrl(new URL('https://example.com/photo.jpg')), false);
+  assert.equal(isLikelyWebPageUrl(new URL('https://example.com/video.mp4')), false);
+  assert.equal(isLikelyWebPageUrl(new URL('https://example.com/doc.pdf')), false);
+});
+
+test('buildScrapedAssetsCsv escapes commas and quotes properly', () => {
+  const csv = buildScrapedAssetsCsv([
+    {
+      id: '1',
+      url: 'https://example.com/hero.png',
+      thumbnailUrl: 'https://example.com/hero.png',
+      proxyUrl: '/api/scraper/jobs/j/asset/1',
+      mediaType: 'image',
+      format: 'png',
+      filename: 'hero.png',
+      alt: 'Hero, "Main" Banner',
+      width: 1200,
+      height: 800,
+      fileSizeBytes: 12345,
+      sourceTag: 'img',
+      sourcePageUrl: 'https://example.com/',
+      sourcePageTitle: 'Home',
+    },
+  ]);
+  const lines = csv.split('\n');
+  assert.equal(lines.length, 2);
+  assert.ok(lines[0].includes('sourcePageUrl'));
+  assert.ok(lines[1].includes('"Hero, ""Main"" Banner"'));
+});
+
