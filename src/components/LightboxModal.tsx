@@ -77,10 +77,11 @@ export function LightboxModal({
       </div>
 
       {/* Image viewport */}
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden p-3 sm:p-6">
+      <div className="relative flex flex-1 min-h-0 items-center justify-center overflow-hidden p-3 sm:p-6">
         <img
           src={scene.url}
           alt={`Scene ${scene.index} at ${scene.timestampFormatted}`}
+          draggable={false}
           className="max-h-full max-w-full object-contain rounded-lg"
         />
       </div>

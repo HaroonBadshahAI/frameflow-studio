@@ -118,3 +118,50 @@ test('exportTranscriptByFormat exports TXT, MD, SRT, VTT, ASS, CSV, and JSON cle
   assert.match(parsed.fullText, /Clean closing line/);
 });
 
+test('exportTranscriptByFormat omits timestamps across TXT, MD, CSV, and JSON in clean mode', () => {
+  const cues = [
+    { id: 'c1', startSec: 1.0, endSec: 3.5, text: '=SUM(A1:A2) formula test' },
+    { id: 'c2', startSec: 4.0, endSec: 6.0, text: 'Clean closing line' },
+  ];
+
+  const cleanTxt = exportTranscriptByFormat(cues, 'txt', {
+    title: 'Demo',
+    includeTimestamps: false,
+  });
+  assert.equal(cleanTxt.content, '=SUM(A1:A2) formula test\nClean closing line\n');
+
+  const cleanMd = exportTranscriptByFormat(cues, 'md', {
+    title: 'Walkthrough',
+    language: 'en',
+    subtitleOnly: true,
+  });
+  assert.equal(cleanMd.content.includes('-->'), false);
+  assert.equal(cleanMd.content.includes('00:00:01'), false);
+  assert.match(cleanMd.content, /Clean closing line/);
+
+  const cleanCsv = exportTranscriptByFormat(cues, 'csv', {
+    includeTimestamps: false,
+  });
+  assert.equal(cleanCsv.content.startsWith('index,text\n'), true);
+  assert.equal(cleanCsv.content.includes('start_sec'), false);
+  assert.equal(cleanCsv.content.includes('00:00:01'), false);
+  assert.match(cleanCsv.content, /"'=SUM\(A1:A2\) formula test"/);
+
+  const cleanJson = exportTranscriptByFormat(cues, 'json', {
+    title: 'Demo',
+    language: 'en',
+    subtitleOnly: true,
+  });
+  const parsedClean = JSON.parse(cleanJson.content) as {
+    includeTimestamps: boolean;
+    durationSec?: number | null;
+    segments: Array<Record<string, unknown>>;
+  };
+  assert.equal(parsedClean.includeTimestamps, false);
+  assert.equal('durationSec' in parsedClean, false);
+  assert.equal('startSec' in parsedClean.segments[0], false);
+  assert.equal('startTimestamp' in parsedClean.segments[0], false);
+  assert.equal(parsedClean.segments[1]?.text, 'Clean closing line');
+});
+
+

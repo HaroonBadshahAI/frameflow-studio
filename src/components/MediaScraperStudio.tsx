@@ -1192,6 +1192,7 @@ export function MediaScraperStudio() {
                             src={asset.proxyUrl}
                             alt={asset.alt || asset.filename}
                             loading="lazy"
+                            draggable={false}
                             className="h-full w-full object-contain"
                           />
                         )}

@@ -403,7 +403,7 @@ export function SceneGallery({
                 onDragOver={(e) => handleDragOver(e, scene.id)}
                 onDrop={(e) => handleDrop(e, scene.id)}
                 onDragEnd={handleDragEnd}
-                className={`flex flex-col overflow-hidden rounded-2xl border bg-white dark:bg-slate-900 transition-all shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
+                className={`touch-pan-y flex flex-col overflow-hidden rounded-2xl border bg-white dark:bg-slate-900 transition-all shadow-[0_1px_2px_rgba(15,23,42,0.03)] ${
                   isDraggingThis
                     ? 'opacity-50 border-blue-400 scale-[0.98]'
                     : isDropTarget
@@ -415,13 +415,14 @@ export function SceneGallery({
                   type="button"
                   onClick={() => onPreviewScene(scene.id)}
                   aria-label={`Preview scene ${visibleIdx + 1} (${displayTitle}) at ${scene.timestampFormatted}`}
-                  className="group relative w-full overflow-hidden bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600"
+                  className="touch-pan-y group relative w-full overflow-hidden bg-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600"
                   style={{ aspectRatio: `${scene.width} / ${scene.height}` }}
                 >
                   <img
                     src={scene.url}
                     alt={`${displayTitle} at ${scene.timestampFormatted}`}
                     loading="lazy"
+                    draggable={false}
                     className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.015]"
                   />
                   <span className="pointer-events-none absolute right-2.5 bottom-2.5 flex h-9 w-9 items-center justify-center rounded-lg bg-slate-950/80 text-white opacity-90 sm:opacity-0 transition-opacity group-hover:opacity-100">

@@ -139,17 +139,34 @@ export function StudioWorkspace({
     });
   };
 
+  const hasSessionOutput = Boolean(hasResults || isProcessing || errorInfo);
+
   return (
     <main
       id="studio-workspace"
-      className={`mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 ${
+      className={`mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 ${
         showMobileExportBar ? 'pb-24 md:pb-10' : ''
       }`}
     >
       {/* Compact Studio Context Strip */}
-      <div className="mb-6 flex flex-col gap-4 border-b border-slate-200/80 dark:border-slate-800/80 pb-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      <div className="mb-5 flex flex-col gap-3 border-b border-slate-200/80 dark:border-slate-800/80 pb-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 min-w-0">
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-950 dark:text-white">
+            {activeTab === 'player'
+              ? 'Play video, edit frame screenshots, and crop clips in one place'
+              : activeTab === 'audio'
+                ? 'Extract lossless and compressed audio tracks from videos'
+                : activeTab === 'transcript'
+                  ? 'Extract embedded subtitles or transcribe speech offline'
+                  : activeTab === 'scraper'
+                    ? 'Extract publicly accessible images and videos from any webpage'
+                    : hasResults
+                      ? 'Edit motion scenes, inspect screenshots, or export clips'
+                      : isProcessing
+                        ? 'Analyzing frames and building your studio workspace'
+                        : 'Load a tutorial video to launch extraction and motion tools'}
+          </h1>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 shrink-0">
             <span className="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">
               Production Studio
             </span>
@@ -158,7 +175,7 @@ export function StudioWorkspace({
                 <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                   ·
                 </span>
-                <span className="truncate max-w-md text-xs font-medium text-slate-600 dark:text-slate-300">
+                <span className="truncate max-w-xs sm:max-w-md text-xs font-medium text-slate-600 dark:text-slate-300">
                   {metadata.title}
                 </span>
               </>
@@ -174,29 +191,14 @@ export function StudioWorkspace({
               </>
             ) : null}
           </div>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
-            {activeTab === 'player'
-              ? 'Play video, edit frame screenshots, and crop clips in one place'
-              : activeTab === 'audio'
-                ? 'Extract lossless and compressed audio tracks from videos'
-                : activeTab === 'transcript'
-                  ? 'Extract embedded subtitles or transcribe speech offline'
-                  : activeTab === 'scraper'
-                    ? 'Extract publicly accessible images and videos from any webpage'
-                    : hasResults
-                      ? 'Edit motion scenes, inspect screenshots, or export clips'
-                      : isProcessing
-                        ? 'Analyzing frames and building your studio workspace'
-                        : 'Load a tutorial video to launch extraction and motion tools'}
-          </h1>
         </div>
 
         {/* Always-Accessible Unified Studio Mode Switcher */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div
             role="tablist"
             aria-label="Studio workspace tools"
-            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
+            className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
           >
             <button
               type="button"
@@ -370,11 +372,11 @@ export function StudioWorkspace({
       ) : (
       /* Main Two-Column Creative Extraction Workstation */
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:items-start">
-        {/* Left Source & Settings Rail */}
+        {/* Left Source & Settings Rail (no nested scroll container so page scrolling never traps) */}
         <div
           className={
-            hasResults
-              ? 'lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1'
+            hasSessionOutput
+              ? 'order-2 lg:order-1 [@media(min-height:820px)]:lg:sticky [@media(min-height:820px)]:lg:top-20'
               : ''
           }
         >
@@ -394,7 +396,11 @@ export function StudioWorkspace({
         </div>
 
         {/* Right Primary Creative Canvas */}
-        <div className="min-w-0 space-y-6">
+        <div
+          className={`min-w-0 space-y-6 ${
+            hasSessionOutput ? 'order-1 lg:order-2' : ''
+          }`}
+        >
           {isProcessing && progressEvent && (
             <ProgressPanel event={progressEvent} onCancel={onCancel} />
           )}

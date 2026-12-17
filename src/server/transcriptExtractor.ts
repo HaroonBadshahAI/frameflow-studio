@@ -722,10 +722,15 @@ export function streamTranscriptZipArchive(params: {
   const { entries, format, subtitleOnly, res } = params;
   const usedNames = new Set<string>();
 
+  const isCleanTextFormat =
+    Boolean(subtitleOnly) &&
+    (format === 'txt' || format === 'md' || format === 'csv' || format === 'json');
+  const zipSuffix = isCleanTextFormat ? '_clean' : '';
+
   res.setHeader('Content-Type', 'application/zip');
   res.setHeader(
     'Content-Disposition',
-    `attachment; filename="transcripts_${format}_bundle.zip"`
+    `attachment; filename="transcripts_${format}${zipSuffix}_bundle.zip"`
   );
 
   const archive = new ZipArchive({ zlib: { level: 6 } });
@@ -755,11 +760,12 @@ export function streamTranscriptZipArchive(params: {
         .replace(/^_+|_+$/g, '')
         .slice(0, 48) || 'transcript';
 
-    let filename = `${base}.${exported.extension}`;
+    const entryStem = isCleanTextFormat ? `${base}_clean` : base;
+    let filename = `${entryStem}.${exported.extension}`;
     if (usedNames.has(filename)) {
       let i = 2;
-      while (usedNames.has(`${base}_${i}.${exported.extension}`)) i++;
-      filename = `${base}_${i}.${exported.extension}`;
+      while (usedNames.has(`${entryStem}_${i}.${exported.extension}`)) i++;
+      filename = `${entryStem}_${i}.${exported.extension}`;
     }
     usedNames.add(filename);
 

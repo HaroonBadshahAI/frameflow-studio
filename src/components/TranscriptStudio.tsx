@@ -358,25 +358,33 @@ export function TranscriptStudio({ initialVideoFile }: TranscriptStudioProps) {
     }
   };
 
-  const triggerSingleExport = (fmt: TranscriptExportFormat) => {
+  const isCleanCapableFormat = (fmt: TranscriptExportFormat) =>
+    fmt === 'txt' || fmt === 'md' || fmt === 'csv' || fmt === 'json';
+
+  const triggerSingleExport = (
+    fmt: TranscriptExportFormat,
+    overrideSubtitleOnly?: boolean
+  ) => {
     if (!selectedFile || !activeTrack) return;
+    const useClean = overrideSubtitleOnly ?? subtitleOnly;
     const exported = exportTranscriptByFormat(activeTrack.cues, fmt, {
       title: selectedFile.originalName,
       language: activeTrack.language,
       source: activeTrack.source,
       durationSec: selectedFile.durationSec,
-      subtitleOnly,
+      subtitleOnly: useClean,
     });
     const base =
       selectedFile.originalName
         .replace(/\.[^.]+$/, '')
         .replace(/[^a-zA-Z0-9_-]+/g, '_')
         .slice(0, 48) || 'transcript';
+    const suffix = useClean && isCleanCapableFormat(fmt) ? '_clean' : '';
     const blob = new Blob([exported.content], { type: exported.mimeType });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${base}.${exported.extension}`;
+    link.download = `${base}${suffix}.${exported.extension}`;
     document.body.appendChild(link);
     link.click();
     window.setTimeout(() => {
@@ -385,18 +393,26 @@ export function TranscriptStudio({ initialVideoFile }: TranscriptStudioProps) {
     }, 1000);
   };
 
-  const handleCopyTranscript = async (fmt: TranscriptExportFormat) => {
+  const handleCopyTranscript = async (
+    fmt: TranscriptExportFormat,
+    overrideSubtitleOnly?: boolean
+  ) => {
     if (!selectedFile || !activeTrack) return;
+    const useClean = overrideSubtitleOnly ?? subtitleOnly;
     const exported = exportTranscriptByFormat(activeTrack.cues, fmt, {
       title: selectedFile.originalName,
       language: activeTrack.language,
       source: activeTrack.source,
       durationSec: selectedFile.durationSec,
-      subtitleOnly,
+      subtitleOnly: useClean,
     });
     try {
       await navigator.clipboard.writeText(exported.content);
-      setCopiedNotice(`Copied ${fmt.toUpperCase()}`);
+      setCopiedNotice(
+        useClean && isCleanCapableFormat(fmt)
+          ? `Copied Clean ${fmt.toUpperCase()}`
+          : `Copied ${fmt.toUpperCase()}`
+      );
       window.setTimeout(() => setCopiedNotice(null), 2000);
     } catch {
       setErrorMsg('Clipboard access was denied by browser permissions.');
@@ -438,7 +454,9 @@ export function TranscriptStudio({ initialVideoFile }: TranscriptStudioProps) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `transcripts_${batchFormat}_bundle.zip`;
+      const cleanSuffix =
+        subtitleOnly && isCleanCapableFormat(batchFormat) ? '_clean' : '';
+      link.download = `transcripts_${batchFormat}${cleanSuffix}_bundle.zip`;
       document.body.appendChild(link);
       link.click();
       window.setTimeout(() => {
@@ -794,7 +812,9 @@ export function TranscriptStudio({ initialVideoFile }: TranscriptStudioProps) {
                     >
                       {EXPORT_FORMATS.map((f) => (
                         <option key={f.format} value={f.format}>
-                          {f.label}
+                          {subtitleOnly && isCleanCapableFormat(f.format)
+                            ? `${f.label} (Clean)`
+                            : f.label}
                         </option>
                       ))}
                     </select>
@@ -832,7 +852,7 @@ export function TranscriptStudio({ initialVideoFile }: TranscriptStudioProps) {
                 </p>
               ) : selectedFile && activeTrack ? (
                 <div className="space-y-4">
-                  {/* Track Switcher & Metadata */}
+                  {/* Track Switcher & Timestamp Mode */}
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
                       {selectedFile.tracks.map((tr) => (
@@ -851,61 +871,106 @@ export function TranscriptStudio({ initialVideoFile }: TranscriptStudioProps) {
                       ))}
                     </div>
 
-                    <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={subtitleOnly}
-                        onChange={(e) => setSubtitleOnly(e.target.checked)}
-                        className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-                      />
-                      Subtitle text only (omit timestamps in TXT/MD)
-                    </label>
+                    <div
+                      role="radiogroup"
+                      aria-label="Timestamp export mode"
+                      className="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/80 p-1"
+                    >
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={!subtitleOnly}
+                        data-testid="timestamp-mode-with"
+                        onClick={() => setSubtitleOnly(false)}
+                        className={`min-h-[30px] rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+                          !subtitleOnly
+                            ? 'bg-white dark:bg-slate-900 text-slate-950 dark:text-white shadow-xs'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                      >
+                        With Timestamps
+                      </button>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={subtitleOnly}
+                        data-testid="timestamp-mode-clean"
+                        onClick={() => setSubtitleOnly(true)}
+                        className={`min-h-[30px] rounded-lg px-2.5 text-xs font-semibold transition-colors ${
+                          subtitleOnly
+                            ? 'bg-blue-600 text-white shadow-xs'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                      >
+                        Without Timestamps (Clean)
+                      </button>
+                    </div>
                   </div>
 
                   {/* Export Buttons + Copy + Search Bar */}
-                  <div className="flex flex-col gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {EXPORT_FORMATS.map((fmt) => (
+                  <div className="space-y-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
-                          key={fmt.format}
                           type="button"
-                          onClick={() => triggerSingleExport(fmt.format)}
-                          className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 font-mono text-xs font-semibold text-slate-800 dark:text-slate-100 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400"
+                          data-testid="download-clean-subtitle-btn"
+                          onClick={() => triggerSingleExport('txt', true)}
+                          className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-emerald-600/30 dark:border-emerald-500/40 bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
+                          title="Download plain clean subtitle text without any timestamps"
                         >
-                          <Download className="h-3 w-3" aria-hidden="true" />
-                          {fmt.label}
+                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                          Clean Subtitle (.txt)
                         </button>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => void handleCopyTranscript('txt')}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-blue-600 px-3 text-xs font-semibold text-white hover:bg-blue-700"
-                      >
-                        {copiedNotice ? (
-                          <>
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                            {copiedNotice}
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                            Copy Text
-                          </>
-                        )}
-                      </button>
+                        {EXPORT_FORMATS.map((fmt) => (
+                          <button
+                            key={fmt.format}
+                            type="button"
+                            data-testid={`export-format-${fmt.format}`}
+                            onClick={() => triggerSingleExport(fmt.format)}
+                            className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 font-mono text-xs font-semibold text-slate-800 dark:text-slate-100 hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400"
+                          >
+                            <Download className="h-3 w-3" aria-hidden="true" />
+                            {fmt.label}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          data-testid="copy-transcript-btn"
+                          onClick={() => void handleCopyTranscript('txt')}
+                          className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-blue-600 px-3 text-xs font-semibold text-white hover:bg-blue-700"
+                        >
+                          {copiedNotice ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                              {copiedNotice}
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                              {subtitleOnly ? 'Copy Clean Text' : 'Copy Text'}
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="relative sm:w-56">
+                        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                        <input
+                          type="text"
+                          value={cueQuery}
+                          onChange={(e) => setCueQuery(e.target.value)}
+                          placeholder="Filter segments…"
+                          aria-label="Filter transcript segments"
+                          className="w-full min-h-[34px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-8 pr-3 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                        />
+                      </div>
                     </div>
 
-                    <div className="relative sm:w-56">
-                      <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-                      <input
-                        type="text"
-                        value={cueQuery}
-                        onChange={(e) => setCueQuery(e.target.value)}
-                        placeholder="Filter segments…"
-                        aria-label="Filter transcript segments"
-                        className="w-full min-h-[34px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-8 pr-3 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
-                      />
-                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {subtitleOnly
+                        ? 'Clean mode active: TXT, MD, CSV, JSON, Copy, and Batch ZIP omit all timestamps. SRT, VTT, and ASS keep cue timings required by media players.'
+                        : 'With Timestamps active for TXT, MD, CSV, and JSON — or click Clean Subtitle (.txt) anytime for timestamp-free text.'}
+                    </p>
                   </div>
 
                   {/* Editable Cues List */}

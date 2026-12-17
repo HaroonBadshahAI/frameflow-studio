@@ -11,7 +11,13 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    overscroll-behavior-y: auto;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    overflow-x: clip;
+    overscroll-behavior-y: auto;
   }
 
   h1, h2, h3, h4 {

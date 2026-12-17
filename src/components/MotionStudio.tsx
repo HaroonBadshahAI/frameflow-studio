@@ -725,6 +725,7 @@ export function MotionStudio({
                         <img
                           src={imgUrl}
                           alt={scene.stepTitle}
+                          draggable={false}
                           className="h-full w-full object-contain"
                         />
                       ) : null}

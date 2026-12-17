@@ -298,12 +298,14 @@ export function cuesToTxt(
     lines.push('');
   }
   for (const cue of cues) {
+    const trimmed = cue.text.trim();
+    if (!trimmed) continue;
     if (includeTimestamps) {
       lines.push(
-        `[${formatVttTime(cue.startSec)} - ${formatVttTime(cue.endSec)}] ${cue.text.replace(/\n+/g, ' ')}`
+        `[${formatVttTime(cue.startSec)} - ${formatVttTime(cue.endSec)}] ${trimmed.replace(/\n+/g, ' ')}`
       );
     } else {
-      lines.push(cue.text);
+      lines.push(trimmed);
     }
   }
   return lines.join('\n') + (lines.length > 0 ? '\n' : '');
@@ -323,12 +325,14 @@ export function cuesToMarkdown(
   }
   lines.push('');
   for (const cue of cues) {
+    const trimmed = cue.text.trim();
+    if (!trimmed) continue;
     if (includeTimestamps) {
       lines.push(
-        `- **\`${formatVttTime(cue.startSec)} --> ${formatVttTime(cue.endSec)}\`** ${cue.text.replace(/\n+/g, ' ')}`
+        `- **\`${formatVttTime(cue.startSec)} --> ${formatVttTime(cue.endSec)}\`** ${trimmed.replace(/\n+/g, ' ')}`
       );
     } else {
-      lines.push(cue.text);
+      lines.push(trimmed);
       lines.push('');
     }
   }
@@ -342,7 +346,24 @@ function escapeCsvCell(value: string): string {
   return `"${escaped}"`;
 }
 
-export function cuesToCsv(cues: SubtitleCue[]): string {
+export function cuesToCsv(
+  cues: SubtitleCue[],
+  options?: { includeTimestamps?: boolean }
+): string {
+  const includeTimestamps = options?.includeTimestamps ?? true;
+  if (!includeTimestamps) {
+    const rows = [
+      'index,text',
+      ...cues.map((cue, idx) =>
+        [
+          String(idx + 1),
+          escapeCsvCell(cue.text.replace(/\r?\n/g, ' ').trim()),
+        ].join(',')
+      ),
+    ];
+    return rows.join('\n') + '\n';
+  }
+
   const rows = [
     'index,start_sec,end_sec,start_timestamp,end_timestamp,text',
     ...cues.map((cue, idx) =>
@@ -361,30 +382,41 @@ export function cuesToCsv(cues: SubtitleCue[]): string {
 
 export function cuesToJson(
   cues: SubtitleCue[],
-  options?: { title?: string; language?: string; source?: string; durationSec?: number }
+  options?: {
+    title?: string;
+    language?: string;
+    source?: string;
+    durationSec?: number;
+    includeTimestamps?: boolean;
+  }
 ): string {
-  return (
-    JSON.stringify(
-      {
-        title: options?.title || 'Transcript',
-        language: options?.language || 'und',
-        source: options?.source || 'transcript',
-        durationSec: options?.durationSec ?? null,
-        segmentCount: cues.length,
-        fullText: cues.map((c) => c.text).join(' ').replace(/\s+/g, ' ').trim(),
-        segments: cues.map((cue, idx) => ({
-          index: idx + 1,
-          startSec: Number(cue.startSec.toFixed(3)),
-          endSec: Number(cue.endSec.toFixed(3)),
-          startTimestamp: formatVttTime(cue.startSec),
-          endTimestamp: formatVttTime(cue.endSec),
-          text: cue.text,
-        })),
-      },
-      null,
-      2
-    ) + '\n'
-  );
+  const includeTimestamps = options?.includeTimestamps ?? true;
+  const payload: Record<string, unknown> = {
+    title: options?.title || 'Transcript',
+    language: options?.language || 'und',
+    source: options?.source || 'transcript',
+    ...(includeTimestamps ? { durationSec: options?.durationSec ?? null } : {}),
+    includeTimestamps,
+    segmentCount: cues.length,
+    fullText: cues.map((c) => c.text).join(' ').replace(/\s+/g, ' ').trim(),
+    segments: cues.map((cue, idx) =>
+      includeTimestamps
+        ? {
+            index: idx + 1,
+            startSec: Number(cue.startSec.toFixed(3)),
+            endSec: Number(cue.endSec.toFixed(3)),
+            startTimestamp: formatVttTime(cue.startSec),
+            endTimestamp: formatVttTime(cue.endSec),
+            text: cue.text,
+          }
+        : {
+            index: idx + 1,
+            text: cue.text,
+          }
+    ),
+  };
+
+  return JSON.stringify(payload, null, 2) + '\n';
 }
 
 export function exportTranscriptByFormat(
@@ -396,14 +428,17 @@ export function exportTranscriptByFormat(
     source?: string;
     durationSec?: number;
     subtitleOnly?: boolean;
+    includeTimestamps?: boolean;
   }
 ): { content: string; mimeType: string; extension: string } {
+  const includeTimestamps = options?.includeTimestamps ?? !options?.subtitleOnly;
+
   switch (format) {
     case 'txt':
       return {
         content: cuesToTxt(cues, {
-          includeTimestamps: !options?.subtitleOnly,
-          title: options?.subtitleOnly ? undefined : options?.title,
+          includeTimestamps,
+          title: includeTimestamps ? options?.title : undefined,
         }),
         mimeType: 'text/plain; charset=utf-8',
         extension: 'txt',
@@ -413,7 +448,7 @@ export function exportTranscriptByFormat(
         content: cuesToMarkdown(cues, {
           title: options?.title,
           language: options?.language,
-          includeTimestamps: !options?.subtitleOnly,
+          includeTimestamps,
         }),
         mimeType: 'text/markdown; charset=utf-8',
         extension: 'md',
@@ -438,13 +473,16 @@ export function exportTranscriptByFormat(
       };
     case 'csv':
       return {
-        content: cuesToCsv(cues),
+        content: cuesToCsv(cues, { includeTimestamps }),
         mimeType: 'text/csv; charset=utf-8',
         extension: 'csv',
       };
     case 'json':
       return {
-        content: cuesToJson(cues, options),
+        content: cuesToJson(cues, {
+          ...options,
+          includeTimestamps,
+        }),
         mimeType: 'application/json; charset=utf-8',
         extension: 'json',
       };

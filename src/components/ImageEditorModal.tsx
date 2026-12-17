@@ -593,9 +593,9 @@ export function ImageEditorModal({
     >
       <div className="mx-auto flex h-full w-full max-w-7xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-white dark:bg-slate-900 shadow-2xl">
         {/* Editor Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 dark:border-slate-800 px-3.5 py-2.5 sm:px-6 sm:py-3">
           <div className="flex items-center gap-3 min-w-0">
-            <h2 className="text-base font-bold text-slate-950 dark:text-white truncate">
+            <h2 className="text-sm sm:text-base font-bold text-slate-950 dark:text-white truncate">
               Screenshot Image Editor
             </h2>
             <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
@@ -603,12 +603,12 @@ export function ImageEditorModal({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
             <button
               type="button"
               onClick={handleUndo}
               disabled={history.length === 0}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 whitespace-nowrap"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 whitespace-nowrap"
             >
               <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
               Undo
@@ -616,7 +616,7 @@ export function ImageEditorModal({
             <button
               type="button"
               onClick={handleResetAll}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Reset
@@ -624,7 +624,7 @@ export function ImageEditorModal({
             <button
               type="button"
               onClick={handleSaveToStrip}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-1.5 text-xs font-semibold text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap"
             >
               <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               Apply &amp; Save
@@ -632,7 +632,7 @@ export function ImageEditorModal({
             <button
               type="button"
               onClick={handleDownloadEdited}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               Download {exportFormat.toUpperCase()}
@@ -641,7 +641,7 @@ export function ImageEditorModal({
               type="button"
               aria-label="Close image editor"
               onClick={onClose}
-              className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white"
+              className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-950 dark:hover:text-white"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -649,9 +649,9 @@ export function ImageEditorModal({
         </div>
 
         {/* Main Editor Body */}
-        <div className="grid flex-1 min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="grid flex-1 min-h-0 grid-cols-1 overflow-y-auto lg:overflow-hidden lg:grid-cols-[minmax(0,1fr)_300px]">
           {/* Left Stage + Tool Strip */}
-          <div className="flex min-h-0 flex-col bg-[#0B1120]">
+          <div className="flex shrink-0 lg:min-h-0 flex-col bg-[#0B1120]">
             {/* Tool Selection Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-900/90 px-4 py-2.5 text-white">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -808,7 +808,7 @@ export function ImageEditorModal({
                   onPointerDown={handleCanvasPointerDown}
                   onPointerMove={handleCanvasPointerMove}
                   onPointerUp={handleCanvasPointerUp}
-                  className={`block max-h-[64vh] max-w-full rounded-lg touch-none ${
+                  className={`block max-h-[42vh] lg:max-h-[64vh] max-w-full rounded-lg touch-none ${
                     tool === 'text'
                       ? 'cursor-text'
                       : tool === 'crop'
@@ -859,7 +859,7 @@ export function ImageEditorModal({
           </div>
 
           {/* Right Adjustments & Transform Panel */}
-          <aside className="flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 p-4 sm:p-5 overflow-y-auto space-y-6">
+          <aside className="flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 p-4 sm:p-5 lg:overflow-y-auto space-y-6">
             <div className="space-y-6">
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
